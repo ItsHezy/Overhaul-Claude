@@ -1,0 +1,42 @@
+# Blender models for Roblox
+
+Use Blender. Work like a senior stylized game prop and creature artist. A few primitives stuck together is a failure, even if it is recognisable.
+
+## Plan
+- Study the references and the existing game assets. Match their proportions, bevel size, colours and detail level.
+- Brief: silhouette in one sentence, real proportions as numbers, primary/secondary/tertiary shapes, 3-5 hex colours, triangle budget, which parts must move.
+
+## Blockout
+- Build only the big shapes and fix proportions first. Exaggerate: thicker, chunkier, clearer than real life.
+- Render it as a flat black silhouette from the front, side and 3/4. If it isn't recognisable, fix it before adding detail.
+
+## Build it properly
+- Right technique for each shape: revolve a profile for cans, bottles and wheels; curves for tubes and straws; subdivision for smooth forms; sculpt or remesh, then clean up, for organic shapes; mirror for symmetry.
+- Add taper, bend, bulge and slight asymmetry. Perfect straight boxes and cylinders look like AI.
+- Bevel every visible edge: about 2-4% of the object's size, 2-3 segments, consistent across the model. Then smooth shading with weighted normals.
+- Round shapes need enough sides: 24-32 for large ones, 12-16 for small ones.
+- Parts connect believably with overlaps, seams, rims or brackets. Nothing floats, nothing z-fights.
+- About 70% calm surface, 30% detail, with detail grouped at the focal point.
+- Creatures: big head, large low-set eyes with a highlight, short limbs, clear expression, one memorable feature.
+
+## Colour and material
+- Clear light/dark difference between neighbouring parts. No single flat colour across the whole model.
+- Subtle gradient (darker at the bottom), soft ambient occlusion and lighter edges, baked into the colour texture.
+- Blender shader nodes do not transfer to Roblox: bake to image textures. Vary roughness between materials.
+
+## Roblox limits
+- Hard limit 20,000 triangles per mesh. Targets: small prop 300-1,500, medium 1,500-5,000, hero 5,000-15,000. Spend them on silhouette and bevels.
+- Closed geometry with real thickness, normals facing out, no loose or duplicate vertices, quads where possible.
+- One material per mesh, one UV set, UVs inside 0-1. Textures 256-1024 px depending on size. Normal maps in OpenGL format.
+- Apply rotation and scale. Origin at the base centre, or at the hinge for moving parts. Moving parts are separate objects with clear names.
+- FBX export: Path Mode Copy + Embed Textures, Apply Scalings = FBX Unit Scale, Add Leaf Bones off, Bake Animation off unless it is animated.
+
+## Work safely
+Name every object clearly. Edit existing objects instead of rebuilding everything. Never clear the scene or delete objects you didn't make. Save a version before big changes.
+
+## Check
+- After each stage, render front, side, back, top and 3/4, once in plain grey and once textured, plus a small image at gameplay distance.
+- Compare with the reference side by side and fix the biggest differences first.
+- Run `scripts/blender_check.py`.
+- Import into Roblox Studio and take a screenshot next to a player character in the real lighting. Check scale, textures, shading and collision.
+- Done when it looks as good as the best asset already in the game.
