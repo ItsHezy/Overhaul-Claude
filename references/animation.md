@@ -147,7 +147,7 @@ For eggs, crates, wheels, catches and upgrades. The result is decided on the ser
 ## 10. Camera
 - Shake: 0.1-0.2 for steps of heavy things, 0.3-0.5 for hits, 0.8-1.2 for explosions. It starts at full strength and is gone in 0.2-0.4 s. Weaker with distance.
 - Push in by 4-8 degrees of field of view during a build-up, kick out by 6-10 at the burst, back within 0.3 s.
-- Cutscene moves have one start and one end, eased on both sides. Never take the camera away during a fight.
+- Scenes with several shots: `cutscenes.md`. Never take the camera away during a fight, apart from a short cut-in for the attacker.
 - Respect `GuiService.ReducedMotionEnabled`: no shake, no zoom, shorter reveals. The kit does this already.
 
 ## 11. Into Roblox

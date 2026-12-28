@@ -5,6 +5,7 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 | Part | What it covers |
 |---|---|
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
+| [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
 | [Blender models](references/blender-models.md) | Shapes, bevels, Roblox limits and export settings |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
@@ -32,9 +33,14 @@ It also has four check scripts that change nothing:
 
 *Clips and effects made with the scripts below. Drawn by a small simulation of the same numbers, not screenshots from a game.*
 
+![Four shots of a boss intro: wide, close, over the shoulder, medium](assets/cutscene-preview.jpg)
+
+*Four shots framed by the cutscene script. Also a simulation, not a game.*
+
 And builder scripts:
 
 - [`animation_tools.luau`](scripts/animation_tools.luau) turns poses in plain words into R15 and R6 animations, makes walk and run cycles whose feet do not slide, shows a film strip and checks clips.
+- [`cutscene.luau`](scripts/cutscene.luau) turns a shot list in plain words into a scene, finds jump cuts, crossed lines and blocked cameras, and always gives the camera back.
 - [`vfx_kit.luau`](scripts/vfx_kit.luau) builds layered effects and plays them on a timeline with freeze, flash, shake and zoom.
 - [`vfx_textures.py`](scripts/vfx_textures.py) draws particle textures and flipbooks in a painted, hard-edged or pixel look.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.

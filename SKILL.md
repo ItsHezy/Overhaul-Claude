@@ -1,6 +1,6 @@
 ---
 name: overhaul
-description: Raises the visual quality of anything built for Roblox - VFX and particle effects, animations, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, walk cycle, attack, emote, egg or crate opening, rare pull, camera shake, mesh, texture, seamless pattern, PBR map, MaterialVariant, decal, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "Animation", "krasser Pull", "3D-Modell für Roblox", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
+description: Raises the visual quality of anything built for Roblox - VFX and particle effects, animations, cutscenes, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, walk cycle, attack, emote, egg or crate opening, rare pull, boss intro, camera flight, mesh, texture, seamless pattern, PBR map, MaterialVariant, decal, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "Animation", "Cutscene", "krasser Pull", "3D-Modell für Roblox", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
 ---
 
 # Overhaul: Roblox visual quality
@@ -27,12 +27,13 @@ If the user names no style, match the existing game. Ask only if there is no gam
 |---|---|
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
 | Anything that moves: characters, pets, doors, attacks, hits, openings, rare pulls, camera | `references/animation.md` |
+| Scenes that take over the camera: intros, boss entrances, fly-throughs, dialogue, endings | `references/cutscenes.md` |
 | Any mesh, prop, building, pet or character made in Blender | `references/blender-models.md` |
 | Textures, materials, surfaces, signs, decals, UVs, baking, seamless patterns, colour variants | `references/textures.md` |
 | A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-A new model usually needs both the model and the texture file, an attack or a reveal both the animation and the effects file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model usually needs both the model and the texture file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -77,6 +78,7 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 |---|---|---|
 | `scripts/animation_tools.luau` | Studio, in Edit mode. Load once, then short calls | Character clips from poses in plain words, walk and run cycles without sliding feet, a film strip to look at, and a check for any `KeyframeSequence` |
 | `scripts/vfx_kit.luau` | Studio, as a ModuleScript | Layered effect templates (impact, slash, charge, reveal, land, pickup, aura) and a timeline with freeze, flash, shake, zoom |
+| `scripts/cutscene.luau` | Studio, as a ModuleScript | Scenes from a shot list in plain words: framing, lens, camera moves, text, skipping, clean return. Stills for screenshots and a check in Edit mode |
 | `scripts/vfx_textures.py` | Any Python with numpy and Pillow | Particle textures and flipbooks: painted, hard-edged or pixel |
 | `scripts/stylized_materials.py` | Blender | Starter materials: wood, stone, metal, plaster, cloth |
 | `scripts/bake_textures.py` | Blender | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |

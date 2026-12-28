@@ -219,7 +219,7 @@ local calm = function() -- players can ask for less motion in the Roblox setting
 	return ok and value
 end
 
-local shakes, last, bound = {}, CFrame.new(), false
+local shakes, last, bound, left = {}, CFrame.new(), false, nil
 function Kit.shake(strength, time, from)
 	if calm() then return end
 	local camera = workspace.CurrentCamera
@@ -228,27 +228,28 @@ function Kit.shake(strength, time, from)
 	table.insert(shakes, { strength = math.min(strength, 2), time = time or 0.3, start = os.clock(), seed = math.random() * 100 })
 	if bound then return end
 	bound = true
-	RunService:BindToRenderStep("OverhaulShake", Enum.RenderPriority.Camera.Value + 1, function()
+	RunService:BindToRenderStep("OverhaulShake", Enum.RenderPriority.Camera.Value + 2, function() -- after the camera scripts and after a cutscene
 		local now, x, y, roll = os.clock(), 0, 0, 0
 		for i = #shakes, 1, -1 do
 			local s = shakes[i]
-			local left = 1 - (now - s.start) / s.time
-			if left <= 0 then
+			local rest = 1 - (now - s.start) / s.time
+			if rest <= 0 then
 				table.remove(shakes, i)
 			else
-				local force = s.strength * left * left -- strongest at the hit, quickly gone
+				local force = s.strength * rest * rest -- strongest at the hit, quickly gone
 				x += math.noise(now * 22, s.seed) * force
 				y += math.noise(now * 22, s.seed + 40) * force
 				roll += math.noise(now * 18, s.seed + 80) * force
 			end
 		end
 		local cam = workspace.CurrentCamera
-		if cam.CameraType == Enum.CameraType.Scriptable then cam.CFrame *= last:Inverse() end -- nobody resets a scripted camera
+		if cam.CFrame == left then cam.CFrame *= last:Inverse() end -- nobody moved the camera since, so take the old shake out first
 		last = CFrame.new(x, y, 0) * CFrame.Angles(0, 0, math.rad(roll * 2.5))
 		cam.CFrame *= last
+		left = cam.CFrame
 		if #shakes == 0 then
 			RunService:UnbindFromRenderStep("OverhaulShake")
-			last, bound = CFrame.new(), false
+			last, bound, left = CFrame.new(), false, nil
 		end
 	end)
 end
