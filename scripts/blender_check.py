@@ -7,6 +7,8 @@ import math
 
 import bmesh
 import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 PIXELS_PER_STUD = None  # pixel style only, e.g. 8 (1 Blender unit = 1 stud)
 TRIANGLE_LIMIT = 20000  # Roblox limit per mesh
@@ -74,6 +76,71 @@ def check_uv(obj, bm, notes):
         notes.append(f"{outside} faces with UVs outside 0-1")
     if PIXELS_PER_STUD:
         check_pixels(obj, bm, uv, notes)
+    check_texture_space(obj, bm, notes)
+
+
+def directions():
+    """48 directions spread evenly over a half sphere around +Z, straight up first."""
+    for i in range(48):
+        z = 1 - (i + 0.5) / 48
+        ring, angle = math.sqrt(1 - z * z), i * 2.399963
+        yield Vector((ring * math.cos(angle), ring * math.sin(angle), z))
+
+
+def hidden_triangles(bm):
+    """Triangles that nothing outside can see, because parts are stuck into each other."""
+    tree, rays = BVHTree.FromBMesh(bm), list(directions())
+    lift = 0.0003 * max(max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3))
+    grid = [(a / 4, b / 4, (4 - a - b) / 4) for a in range(5) for b in range(5 - a)]
+    found = set()
+    for face in bm.faces:
+        turn, middle = face.normal.to_track_quat("Z", "Y"), face.calc_center_median()
+        a, b, c = (middle.lerp(v.co, 0.94) for v in face.verts)
+        if all(tree.ray_cast(a * u + b * v + c * w + face.normal * lift, turn @ ray)[0]
+               for u, v, w in grid for ray in rays):
+            found.add(face)
+    return found
+
+
+def check_texture_space(obj, bm, notes):
+    """Sharpness per stud, wasted space and texture spent on faces nobody can see."""
+    flat = bm.copy()  # triangles, because the middle of a bent quad does not lie on its surface
+    bmesh.ops.triangulate(flat, faces=flat.faces[:])
+    uv = flat.loops.layers.uv.active
+    hidden = hidden_triangles(flat)
+    rows, buried = [], 0.0
+    for face in flat.faces:
+        a, b, c = (loop[uv].uv for loop in face.loops)
+        space, area = abs((b - a).cross(c - a)) / 2, face.calc_area()
+        if face in hidden:
+            buried += space
+        elif area > 0:
+            rows.append((space, area))
+    flat.free()
+    total = sum(space for space, _ in rows) + buried
+    if total <= 0 or not rows:
+        return
+    if buried > 0.15 * total:
+        notes.append(f"{100 * buried / total:.0f}% of the texture lies on faces hidden inside the model, "
+                     "shrink their UV islands")
+    if total > 1.02:
+        notes.append("UVs overlap, only right for mirrored or repeated parts")
+    node = linked_image(obj)
+    if PIXELS_PER_STUD or not node or not node.image.size[0]:
+        return
+    if total < 0.5 and node.image.size[0] >= 256:
+        notes.append(f"only {100 * total:.0f}% of the image is used, pack the UVs tighter")
+    pixels = node.image.size[0] * node.image.size[1]
+    ranked = sorted((math.sqrt(space * pixels / area), area) for space, area in rows)
+    whole, seen, marks = sum(area for _, area in ranked), 0.0, {}
+    for density, area in ranked:
+        seen += area
+        for share in (0.1, 0.5, 0.9):
+            if seen >= whole * share:
+                marks.setdefault(share, density)
+    notes.append(f"info: about {marks[0.5]:.0f} texture pixels per stud")
+    if marks[0.9] > 2 * max(marks[0.1], 0.01):
+        notes.append(f"uneven sharpness, {marks[0.1]:.0f} to {marks[0.9]:.0f} pixels per stud")
 
 
 def check_pixels(obj, bm, uv, notes):
@@ -158,7 +225,9 @@ def main():
     report = {o.name: check(o, depsgraph) for o in targets}
     for name, info in report.items():
         print(f"{name}: {info['triangles']} triangles, size {info['size']}")
-        for note in info["findings"] or ["ok"]:
+        if all(n.startswith("info") for n in info["findings"]):
+            info["findings"].append("ok")
+        for note in info["findings"]:
             print(f"  - {note}")
     return report
 

@@ -1,6 +1,6 @@
 ---
 name: overhaul
-description: Raises the visual quality of anything built for Roblox - VFX and particle effects, 3D models made in Blender, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, mesh, texture, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made or not good enough. Use it even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "3D-Modell für Roblox", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
+description: Raises the visual quality of anything built for Roblox - VFX and particle effects, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, mesh, texture, seamless pattern, PBR map, MaterialVariant, decal, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made or not good enough. Use it even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "3D-Modell für Roblox", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
 ---
 
 # Overhaul: Roblox visual quality
@@ -26,11 +26,12 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | The task involves | Read |
 |---|---|
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
-| Any mesh, prop, building, pet, character or texture made in Blender | `references/blender-models.md` |
+| Any mesh, prop, building, pet or character made in Blender | `references/blender-models.md` |
+| Textures, materials, surfaces, signs, decals, UVs, baking, seamless patterns, colour variants | `references/textures.md` |
 | A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model usually needs both the model and the texture file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -54,14 +55,24 @@ Never mix stud and pixel style on one object. Studs run through `MaterialVariant
 - Roblox changes quickly. If a property or limit here does not match what Studio shows, trust Studio and the current Roblox docs. If Studio offers its own guides for a technical step, follow them for the step and this skill for the look.
 - Numbers in the references are good starting values, not laws. The existing game and the user's request win.
 
-## 4. Check scripts
+## 4. Scripts
 
-The scripts only read. They change nothing. Each has its settings at the top: read the file, adjust them, then run its content.
+Each script has its settings at the top: read the file, adjust them, then run its content.
+
+**Checks.** They only read and change nothing.
 
 | Script | Where | What it finds |
 |---|---|---|
-| `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures |
+| `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures, patterns that repeat too often, needless image copies, expensive transparency |
 | `scripts/hud_audit.luau` | Studio, on the client during a playtest, with a phone in the device emulator. Set `STYLE` | Mixed fonts, outlines and tile sizes, buttons too small to tap or under the thumbs, tiny or cut text, missing safe area, blurry pixel images |
-| `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, unapplied scale, materials, UVs, uneven or stretched pixels |
+| `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, unapplied scale, materials, UVs, sharpness per stud, texture wasted on hidden faces, uneven or stretched pixels |
+| `scripts/texture_check.py` | On image files, before the upload. `--tile` for repeating ones, `--preview` for a picture to look at | Seams, spots that stand out, noise, flat or burnt colours, wrong normal map direction, wasted size, dark rims around transparency |
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.
+
+**Builders.** They run inside Blender, work on copies and leave your objects as they are.
+
+| Script | What it makes |
+|---|---|
+| `scripts/stylized_materials.py` | Starter materials: wood, stone, metal, plaster, cloth |
+| `scripts/bake_textures.py` | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |

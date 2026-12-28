@@ -24,7 +24,7 @@ Flash core (1-3 frames), main shape, shockwave ring or ground mark, velocity str
 Mix ParticleEmitters, Beams, Trails and animated meshes (rings, swirls, crescents, splashes). Hero effects need at least one mesh or beam, because camera-facing particles alone look flat.
 
 ## Textures (the biggest quality factor)
-- Never use the default sparkle or smoke textures. Make custom ones in white or greyscale with clean alpha and tint them with `Color`.
+- Never use the default sparkle or smoke textures. Make custom ones in white or greyscale with clean alpha and tint them with `Color`. Transparent pixels hold the same colour as the shape, or a dark rim appears (`scripts/texture_check.py --bleed` repairs it).
 - Shapes are bold and look hand-painted, mixing hard and soft edges. No photo noise.
 - Use flipbooks for smoke, splashes, fire and energy: 4x4 or 8x8 on a 1024x1024 sheet, padding between frames, `OneShot` mode for bursts. Framerate tops out at 30 fps, and `OneShot` ignores it and stretches the frames over the particle's lifetime.
 - Let shapes erode and break apart instead of only fading.

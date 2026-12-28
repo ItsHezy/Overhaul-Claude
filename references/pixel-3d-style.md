@@ -75,6 +75,6 @@ See the pixel section in `hud.md`. World and HUD share the palette and the light
 ## Check
 - Capture from the player camera, close up and far away, next to a character and an existing asset.
 - Look for: blur, different pixel sizes, slanted or stretched pixels, colour bleeding at seams, noise, flat unshaded faces, flicker in the distance.
-- Run `scripts/blender_check.py` with `PIXELS_PER_STUD` set, and `scripts/roblox_audit.luau` with `STYLE = "pixel"`.
+- Run `scripts/texture_check.py` with `--style pixel`, `scripts/blender_check.py` with `PIXELS_PER_STUD` set, and `scripts/roblox_audit.luau` with `STYLE = "pixel"`.
 - If a texture is still weak, redraw it instead of adding detail.
 - Done when it looks hand-made and belongs to the same game as everything else.

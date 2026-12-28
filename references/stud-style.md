@@ -15,6 +15,8 @@ Together with `blender-models.md`, this file replaces the rules on baked colour 
 - Normal map in OpenGL format. If studs look like holes, flip the green channel.
 - Slightly glossy plastic, never mirror-like.
 
+Everything without studs (signs, faces, smooth hero parts, dirt and wear) follows `textures.md`, kept simple and clean.
+
 ## One stud size
 - One main stud size for ground, walls, buildings and plots. If nothing exists yet, aim for about 0.5-1 stud per bump next to a 5-stud-tall character.
 - One half-size version for small props and pets. Never mix sizes on one object or on surfaces that touch.

@@ -30,6 +30,7 @@ Work like a senior environment artist. A flat field with models scattered on it 
 - If the lighting is yours to set, choose it before the details: sun from the side so shapes get a light and a dark face, shadows tinted and not black, light fog towards the horizon. If it already exists, leave it alone.
 
 ## Performance
+- Big surfaces need a repeat that nobody notices: section 6 in `textures.md`.
 - Reuse the same meshes and textures. Small decoration: `CollisionFidelity = Box`, no collision if nobody touches it, `CastShadow` off for tiny and far objects.
 - Large single meshes are hard to cull. Split long walls and big floors into sections.
 - Keep moving parts and effects near the player.

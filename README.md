@@ -5,7 +5,8 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 | Part | What it covers |
 |---|---|
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
-| [Blender models](references/blender-models.md) | Shapes, bevels, textures, Roblox limits and export settings |
+| [Blender models](references/blender-models.md) | Shapes, bevels, Roblox limits and export settings |
+| [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
 | [Maps and places](references/maps.md) | First view, landmarks, paths, depth, decoration and performance |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
@@ -15,11 +16,21 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 
 *Mock-up of the three HUD looks. Not a screenshot from a game.*
 
-It also has three read-only check scripts:
+![The same chest and ground, plain colours on the left, textured on the right](assets/texture-preview.jpg)
 
-- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, colours lost on import, too many colours, weak particle settings and blurry pixel textures in Studio.
+*Same model, same light. Left: plain colours. Right: textured with the two builder scripts. Rendered in Blender, not a screenshot from Roblox.*
+
+It also has four check scripts that change nothing:
+
+- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
-- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, loose vertices, unapplied scale and uneven or stretched pixels in Blender.
+- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
+- [`texture_check.py`](scripts/texture_check.py) finds seams, noise, wrong normal maps, wasted size and dark rims in image files. It needs Python with numpy and Pillow, or it runs inside Blender.
+
+And two builder scripts for Blender that work on copies:
+
+- [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials for wood, stone, metal, plaster and cloth.
+- [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.
 
 ## Install for Claude Code
 
@@ -35,7 +46,7 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, models, maps or anything else visual. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 

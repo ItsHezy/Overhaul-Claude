@@ -133,6 +133,84 @@ if STYLE == "pixel" then
 	if ranked(tiling, 8) == 0 then say("    none") end
 end
 
+-- Textures -----------------------------------------------------------------
+say("== TEXTURES ==")
+local MAPS = { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap", "EmissiveMaskContent" }
+local function map(inst, prop)
+	local value = read(inst, prop)
+	if typeof(value) == "Content" then value = value.Uri end
+	return (value ~= nil and value ~= "") and tostring(value) or nil
+end
+local images, imageCount, onlyColour, matVariants, overlays, seeThrough, doubleSided, repeats, lookalikes =
+	{}, 0, bucket(), bucket(), 0, bucket(), bucket(), bucket(), {}
+local function count(inst)
+	for _, prop in ipairs(MAPS) do
+		local id = map(inst, prop)
+		if id then
+			if not images[id] then imageCount += 1 end
+			images[id] = (images[id] or 0) + 1
+		end
+	end
+end
+for _, d in ipairs(all) do
+	if d:IsA("SurfaceAppearance") then
+		count(d)
+		local mesh = d.Parent
+		if map(d, "ColorMap") and not map(d, "RoughnessMap") and not map(d, "NormalMap") then add(onlyColour, d) end
+		if d.AlphaMode == Enum.AlphaMode.Transparency then
+			add(seeThrough, d)
+			if mesh and mesh:IsA("MeshPart") and mesh.DoubleSided then add(doubleSided, mesh) end
+		end
+		if mesh and mesh:IsA("MeshPart") and map(d, "ColorMap") then
+			local id = mesh.MeshId
+			lookalikes[id] = lookalikes[id] or { mesh = mesh, maps = {}, n = 0 }
+			if not lookalikes[id].maps[map(d, "ColorMap")] then
+				lookalikes[id].maps[map(d, "ColorMap")] = true
+				lookalikes[id].n += 1
+			end
+		end
+	elseif d:IsA("Decal") then -- also Texture
+		count(d)
+		if d.Transparency < 1 then overlays += 1 end
+		local host = d.Parent
+		if d:IsA("Texture") and STYLE ~= "stud" and host and host:IsA("BasePart") then
+			local s, f = host.Size, d.Face
+			local wide = (f == Enum.NormalId.Left or f == Enum.NormalId.Right) and s.Z or s.X
+			if wide / math.max(d.StudsPerTileU, 0.01) > 16 then add(repeats, d) end
+		end
+	elseif d:IsA("MeshPart") then
+		local id = map(d, "TextureID")
+		if id then
+			if not images[id] then imageCount += 1 end
+			images[id] = (images[id] or 0) + 1
+		end
+	end
+	if d:IsA("BasePart") and d.MaterialVariant ~= "" and STYLE ~= "stud" and tile[d.MaterialVariant] then
+		local s = d.Size
+		if math.max(s.X, s.Y, s.Z) / math.max(tile[d.MaterialVariant], 0.01) > 16 then add(repeats, d) end
+	end
+end
+for _, v in ipairs(game:GetService("MaterialService"):GetDescendants()) do
+	if v:IsA("MaterialVariant") then
+		count(v)
+		if map(v, "ColorMap") and not map(v, "NormalMap") and not map(v, "RoughnessMap") then add(matVariants, v) end
+	end
+end
+local recolours = bucket()
+for _, info in pairs(lookalikes) do
+	if info.n >= 3 then add(recolours, info.mesh) end
+end
+say(("- different images: %d, decals and textures on surfaces: %d"):format(imageCount, overlays))
+if overlays > 300 then say("    each decal or texture costs an extra draw call, a MaterialVariant does not") end
+report("same mesh with 3 or more colour textures (one texture plus Color tint may do)", recolours)
+report("pattern repeats more than 16 times along one side", repeats)
+report("see-through textures (expensive when they overlap)", seeThrough)
+report("see-through and DoubleSided (twice the cost)", doubleSided)
+if STYLE == "smooth" then
+	report("only a colour map, no roughness or normal map", onlyColour)
+	report("material variants with only a colour map", matVariants)
+end
+
 -- Effects ------------------------------------------------------------------
 say("== EFFECTS ==")
 local total, beams, trails, flipbooks = 0, 0, 0, 0

@@ -122,7 +122,7 @@ Feels like glossy toys lying on the screen. The rendered icons carry the style; 
 - One shared scene for all icons, so they look like one set: same camera angle (slightly from above, turned 20-30 degrees), long lens or orthographic, key light from the top left, soft fill, rim light from behind. Check that faces pointing up do not burn out to plain white; lower the key light if they do.
 - Transparent film, view transform Standard, render at 1024 and scale down to 256 px. Same margin in every image, about 8%.
 - Give each icon a dark outline (a darker shell behind the model, or a 4-6 px outline added to the 256 px image), so it reads on any background.
-- Fill the colour under fully transparent pixels with the neighbouring colour, or a dark or white fringe shows up around the icon.
+- Fill the colour under fully transparent pixels with the neighbouring colour, or a dark or white fringe shows up around the icon. `scripts/texture_check.py --bleed` does that.
 - Real game items (pets, tools) use a render of their own model, so the shop shows what the player gets.
 - `ViewportFrame` only where the model must turn or change live, and only a few at once. Lists use rendered images.
 

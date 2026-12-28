@@ -21,13 +21,13 @@ Use Blender. Work like a senior stylized game prop and creature artist. A few pr
 
 ## Colour and material
 - Clear light/dark difference between neighbouring parts. No single flat colour across the whole model.
-- Subtle gradient (darker at the bottom), soft ambient occlusion and lighter edges, baked into the colour texture.
-- Blender shader nodes do not transfer to Roblox: bake to image textures. Vary roughness between materials.
+- Subtle gradient (darker at the bottom), soft contact shadows and lighter edges, baked into the colour texture. Vary roughness between materials.
+- Blender shader nodes do not transfer to Roblox, only images do. `textures.md` covers painting, UVs and baking, and `scripts/bake_textures.py` does the bake.
 
 ## Roblox limits
 - Hard limit 20,000 triangles per mesh. Targets: small prop 300-1,500, medium 1,500-5,000, hero 5,000-15,000. Spend them on silhouette and bevels.
 - Closed geometry with real thickness, normals facing out, no loose or duplicate vertices, quads where possible.
-- One material per mesh, one UV set, UVs inside 0-1. Textures 256-1024 px depending on size. Normal maps in OpenGL format.
+- One material per mesh, one UV set, UVs inside 0-1. About 50 texture pixels per stud, usually 256-1024 px. Normal maps in OpenGL format.
 - Work at 1 Blender unit = 1 stud, so a Roblox character is about 5 units tall. Put a 5-unit block next to the model as a size reference.
 - Apply rotation and scale. Origin at the base centre, or at the hinge for moving parts. Moving parts are separate objects with clear names.
 - Decorative and small parts get `CollisionFidelity = Box`. Repeat the same mesh with the same texture instead of making near-copies; Roblox can then draw them together.
