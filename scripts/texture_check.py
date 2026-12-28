@@ -9,6 +9,7 @@ Every finding is a question: fix it, or say why it is on purpose.
 --studs    width of the surface in studs that the image covers once, to judge sharpness
 --tile     the image repeats, so check seams and spots that stand out
 --style    smooth, stud or pixel
+--particle for effect images and icons on transparent ground. Flipbooks: --particle 4 for a 4x4 sheet
 --preview  writes one picture to look at: 3x3 repeat or full image, greyscale, seen from far away
 --bleed    writes name_bleed.png with colours extended under the transparent pixels
 """
@@ -24,6 +25,7 @@ TILE = False
 STYLE = "smooth"
 PREVIEW = ""
 BLEED = False
+PARTICLE = 0        # 1 = single effect image, 4 = 4x4 flipbook
 
 KINDS = {
     "normal": r"normal|nrm|_n$|nor$",
@@ -138,6 +140,10 @@ def check_colour(rgba, notes):
     if seen.any():
         lit = light[seen]
         notes.append("info: main colours " + hexes(rgb, seen))
+        if PARTICLE:
+            if (rgb.max(axis=2) - rgb.min(axis=2))[seen].max() < 12 and lit.max() < 200:
+                notes.append("grey image without white, tinted colours will look dull")
+            return
         if (lit < 8).mean() > 0.02:
             notes.append(f"{100 * (lit < 8).mean():.0f}% nearly black, shadows should keep a colour")
         if (lit > 250).mean() > 0.02 and STYLE != "stud":
@@ -183,7 +189,13 @@ def check_alpha(rgba, notes):
         gap = np.abs(rgb[ring] - near[ring] / weight[ring][:, None]).mean()
         if gap > 30:
             notes.append("wrong colour hidden under the transparent edge, gives a dark or light rim (use --bleed)")
-    if clear.mean() > 0.6:
+    if PARTICLE:
+        size = min(alpha.shape) // PARTICLE
+        rows, cols = np.arange(alpha.shape[0]) % size, np.arange(alpha.shape[1]) % size
+        rim = (rows < 2) | (rows >= size - 2)
+        if max(alpha[rim].max(), alpha[:, (cols < 2) | (cols >= size - 2)].max()) > 40:
+            notes.append("touches the border of the " + ("frame, shows up in the next one" if PARTICLE > 1 else "image, gives a hard cut (fine for trails and beams)"))
+    elif clear.mean() > 0.6:
         notes.append("more than 60% empty, crop it or cut the mesh closer to the shape")
 
 
@@ -357,8 +369,10 @@ if __name__ == "__main__":
         cli.add_argument("--studs", type=float)
         cli.add_argument("--tile", action="store_true")
         cli.add_argument("--style", choices=["smooth", "stud", "pixel"], default="smooth")
+        cli.add_argument("--particle", type=int, nargs="?", const=1, default=0)
         cli.add_argument("--preview", default="")
         cli.add_argument("--bleed", action="store_true")
         args = cli.parse_args()
         STUDS, TILE, STYLE, PREVIEW, BLEED = args.studs, args.tile, args.style, args.preview, args.bleed
+        PARTICLE = args.particle
         main(args.paths)

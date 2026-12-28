@@ -50,6 +50,7 @@ If the user names a style, that wins. Sections 2-5 and 9 apply to all three.
 - Prices are clear before the tap, close buttons are easy to find, and countdowns are real.
 
 ## 5. Motion and states
+- Rare pulls, prizes and other big moments: beats and times are in section 7 of `animation.md`.
 
 - Every button needs: normal, hover, pressed, disabled, and "can't afford". Tabs also need selected; menu buttons need a notification badge.
 - Press is fast (0.05-0.08s), release bounces back (0.15-0.2s, `Back` `Out`). Windows open in 0.2-0.25s and close faster than they open.

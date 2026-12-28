@@ -1,11 +1,11 @@
 ---
 name: overhaul
-description: Raises the visual quality of anything built for Roblox - VFX and particle effects, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, mesh, texture, seamless pattern, PBR map, MaterialVariant, decal, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made or not good enough. Use it even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "3D-Modell für Roblox", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
+description: Raises the visual quality of anything built for Roblox - VFX and particle effects, animations, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, walk cycle, attack, emote, egg or crate opening, rare pull, camera shake, mesh, texture, seamless pattern, PBR map, MaterialVariant, decal, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "Animation", "krasser Pull", "3D-Modell für Roblox", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
 ---
 
 # Overhaul: Roblox visual quality
 
-The user decides what to build and in which style. This skill decides how good it has to be. The usual failure is not broken code but default-looking work: stock particles, a few primitives stuck together, blurry textures, colours that do not belong together. The cure is always the same: look at the game first, plan, build with the right technique, then look at the result and fix what is weak.
+The user decides what to build and in which style. This skill decides how good it has to be. The usual failure is not broken code but default-looking work: stock particles, stiff movement, a few primitives stuck together, blurry textures, colours that do not belong together. The cure is always the same: look at the game first, plan, build with the right technique, then look at the result and fix what is weak.
 
 ## 1. Pick the references
 
@@ -26,12 +26,13 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | The task involves | Read |
 |---|---|
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
+| Anything that moves: characters, pets, doors, attacks, hits, openings, rare pulls, camera | `references/animation.md` |
 | Any mesh, prop, building, pet or character made in Blender | `references/blender-models.md` |
 | Textures, materials, surfaces, signs, decals, UVs, baking, seamless patterns, colour variants | `references/textures.md` |
 | A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-A new model usually needs both the model and the texture file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model usually needs both the model and the texture file, an attack or a reveal both the animation and the effects file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -66,13 +67,16 @@ Each script has its settings at the top: read the file, adjust them, then run it
 | `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures, patterns that repeat too often, needless image copies, expensive transparency |
 | `scripts/hud_audit.luau` | Studio, on the client during a playtest, with a phone in the device emulator. Set `STYLE` | Mixed fonts, outlines and tile sizes, buttons too small to tap or under the thumbs, tiny or cut text, missing safe area, blurry pixel images |
 | `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, unapplied scale, materials, UVs, sharpness per stud, texture wasted on hidden faces, uneven or stretched pixels |
-| `scripts/texture_check.py` | On image files, before the upload. `--tile` for repeating ones, `--preview` for a picture to look at | Seams, spots that stand out, noise, flat or burnt colours, wrong normal map direction, wasted size, dark rims around transparency |
+| `scripts/texture_check.py` | On image files, before the upload. `--tile` for repeating ones, `--particle` for effects and icons, `--preview` for a picture to look at | Seams, spots that stand out, noise, flat or burnt colours, wrong normal map direction, wasted size, dark rims around transparency |
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.
 
-**Builders.** They run inside Blender, work on copies and leave your objects as they are.
+**Builders.** They work on copies or make new things and leave your objects as they are. What they produce is a strong start, not the end: adapt it to the game.
 
-| Script | What it makes |
-|---|---|
-| `scripts/stylized_materials.py` | Starter materials: wood, stone, metal, plaster, cloth |
-| `scripts/bake_textures.py` | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |
+| Script | Where | What it makes |
+|---|---|---|
+| `scripts/animation_tools.luau` | Studio, in Edit mode. Load once, then short calls | Character clips from poses in plain words, walk and run cycles without sliding feet, a film strip to look at, and a check for any `KeyframeSequence` |
+| `scripts/vfx_kit.luau` | Studio, as a ModuleScript | Layered effect templates (impact, slash, charge, reveal, land, pickup, aura) and a timeline with freeze, flash, shake, zoom |
+| `scripts/vfx_textures.py` | Any Python with numpy and Pillow | Particle textures and flipbooks: painted, hard-edged or pixel |
+| `scripts/stylized_materials.py` | Blender | Starter materials: wood, stone, metal, plaster, cloth |
+| `scripts/bake_textures.py` | Blender | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |

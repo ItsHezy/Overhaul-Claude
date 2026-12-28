@@ -5,6 +5,7 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 | Part | What it covers |
 |---|---|
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
+| [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
 | [Blender models](references/blender-models.md) | Shapes, bevels, Roblox limits and export settings |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
 | [Maps and places](references/maps.md) | First view, landmarks, paths, depth, decoration and performance |
@@ -27,9 +28,16 @@ It also has four check scripts that change nothing:
 - [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
 - [`texture_check.py`](scripts/texture_check.py) finds seams, noise, wrong normal maps, wasted size and dark rims in image files. It needs Python with numpy and Pillow, or it runs inside Blender.
 
-And two builder scripts for Blender that work on copies:
+![Film strips of a run and a punch, below them an impact, a slash and a rare pull](assets/motion-preview.jpg)
 
-- [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials for wood, stone, metal, plaster and cloth.
+*Clips and effects made with the scripts below. Drawn by a small simulation of the same numbers, not screenshots from a game.*
+
+And builder scripts:
+
+- [`animation_tools.luau`](scripts/animation_tools.luau) turns poses in plain words into R15 and R6 animations, makes walk and run cycles whose feet do not slide, shows a film strip and checks clips.
+- [`vfx_kit.luau`](scripts/vfx_kit.luau) builds layered effects and plays them on a timeline with freeze, flash, shake and zoom.
+- [`vfx_textures.py`](scripts/vfx_textures.py) draws particle textures and flipbooks in a painted, hard-edged or pixel look.
+- [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
 - [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.
 
 ## Install for Claude Code
@@ -46,7 +54,7 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 

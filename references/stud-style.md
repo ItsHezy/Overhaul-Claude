@@ -56,7 +56,8 @@ Everything without studs (signs, faces, smooth hero parts, dirt and wear) follow
 
 ## UI and effects
 - UI: see the stud section in `hud.md`.
-- Effects: chunky blocks, stars, rings and bubbles with hard edges, not realistic smoke.
+- Effects: chunky blocks, stars, rings and bubbles with hard edges, not realistic smoke (`--look hard` in `scripts/vfx_textures.py`).
+- Animation: short, snappy, toy-like, with clear holds.
 
 ## Check
 - Capture from the player camera, close up, and from far away.

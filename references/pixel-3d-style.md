@@ -65,8 +65,9 @@ This replaces the soft textures, glows and fades from `vfx.md`. Its timing, laye
 
 - `ParticleEmitter`, `Beam` and `Trail` have no Pixelated setting. For these only, draw the sprite small and enlarge it by a whole number with nearest neighbour (32x32 drawn, x8 = 256 per frame, 4x4 frames on a 1024 sheet).
 - Particle size in studs = drawn pixels / density, so effect pixels match the world. Keep `Size` constant; growing and shrinking happens in the drawn frames.
+- `scripts/vfx_textures.py --look pixel --pixels 32` draws a base set in this form. In the kit, set `look = "pixel"`: it stops rotation and cross-fading.
 - Play like hand-drawn animation at about 12 fps: `OneShot` flipbook with `Lifetime` = frames / 12. Strong first frames, then break apart.
-- Hard edges, no soft glow, no smooth alpha fade, no free rotation. Shapes vanish by breaking into smaller clusters.
+- Hard edges, no soft glow, no smooth alpha fade, no free rotation. Shapes vanish by breaking into smaller clusters. `FlipbookBlendFrames` off.
 - Small cubes in palette colours work well as debris.
 
 ## UI

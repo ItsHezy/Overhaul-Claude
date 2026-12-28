@@ -214,8 +214,8 @@ end
 -- Effects ------------------------------------------------------------------
 say("== EFFECTS ==")
 local total, beams, trails, flipbooks = 0, 0, 0, 0
-local looping, noDrag, flatSize, hardEnd, oneColour, stock, shape, fast, growing, spinning =
-	bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket()
+local looping, noDrag, flatSize, hardEnd, oneColour, stock, shape, fast, growing, spinning, blending =
+	bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket()
 for _, d in ipairs(all) do
 	if d:IsA("Beam") then
 		beams += 1
@@ -234,6 +234,7 @@ for _, d in ipairs(all) do
 		if STYLE == "pixel" then
 			if not isFlat(d.Size) then add(growing, d) end
 			if d.RotSpeed.Max ~= 0 or d.RotSpeed.Min ~= 0 then add(spinning, d) end
+			if flipbook and read(d, "FlipbookBlendFrames") then add(blending, d) end
 		else
 			local fade, size = d.Transparency.Keypoints, d.Size.Keypoints
 			if isFlat(d.Size) then add(flatSize, d) end
@@ -250,6 +251,7 @@ report("particles vanish instead of fading or shrinking", hardEnd)
 report("one colour for the whole life", oneColour)
 report("pixel style: size changes, so the pixels grow", growing)
 report("pixel style: rotation leaves the pixel grid", spinning)
+report("pixel style: FlipbookBlendFrames blurs the frames into each other", blending)
 report("stock or empty texture", stock)
 report("Sphere/Cylinder shape on an Attachment", shape)
 report("Rate above the mobile cap of 100", fast)
