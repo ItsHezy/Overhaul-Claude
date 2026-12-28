@@ -36,7 +36,7 @@ If the user names a style, that wins. Sections 2-5 and 9 apply to all three.
 
 ## 4. Build rules
 
-- **One scaling method.** Stud and 3D HUD: design in pixels for 1280x720 and put one `UIScale` in each top-level group, `scale = clamp(min(width / 1280, height / 720), 0.7, 1.6)`. At 0.7 a 64 px button is still 45 px on a phone. Pixel HUD has its own rule in section 7.
+- **One scaling method.** Stud and 3D HUD: design in pixels for 1280x720 and put one `UIScale` in each top-level group, `scale = clamp(min(width / 1280, height / 720), 0.7, 1.6)`. At 0.7 a 64 px button is still 45 px on a phone. Size these groups in pixels: a frame that fills the screen with `Scale` would shrink away from the edges. Pixel HUD has its own rule in section 7.
 - Anchor each group to its own screen edge with `AnchorPoint`, so phones and ultrawide screens both work. At scale 0.7 check that groups do not collide; hide or fold the least important one if they do.
 - `UIScale` also scales outlines and corners. Keep `UIStroke` on `FixedSize` under a `UIScale`: `ScaledSize` on text is known to come out wrong there.
 - Use layouts (`UIListLayout`, `UIGridLayout`, `UIPadding`) instead of hand-placed rows. Square things get a `UIAspectRatioConstraint`.
@@ -56,7 +56,7 @@ If the user names a style, that wins. Sections 2-5 and 9 apply to all three.
 - Rewards travel: coins fly to the counter, the counter punches up in size and counts to the new value in 0.3-0.5s.
 - One idle animation at a time, on the thing the player should tap next. If everything wiggles, nothing stands out.
 - Animate a child `UIScale`, position or rotation, not the size of objects inside a layout, or the neighbours jump.
-- Respect `GuiService.ReducedMotionEnabled` (skip bounces and loops), `PreferredTextSize` (leave room for larger text) and `PreferredTransparency` (multiply background transparency by it).
+- Respect `GuiService.ReducedMotionEnabled` (skip bounces and loops), `PreferredTextSize` (leave room for larger text, even if a pixel font then leaves its grid) and `PreferredTransparency` (multiply background transparency by it).
 - A click sound and a different purchase sound do as much as the animation. Use them if the project has sounds.
 
 ## 6. Stud HUD
@@ -86,8 +86,8 @@ Feels like pressing thick studded toy bricks.
 Feels like the interface was drawn by the same artist on the same grid as the world.
 
 **One UI pixel**
-- Everything sits on one grid. One art pixel = a whole number of screen pixels: `UI_PIXEL = max(2, round(viewportHeight / 270))`. That gives 2 on phones, 3 at 720p, 4 at 1080p.
-- Put it in one module with a helper `px(n) = n * UI_PIXEL`, and set every size, position, padding and border through it. Rebuild when the viewport height changes. Do not use a fractional `UIScale`; it breaks the grid.
+- Everything sits on one grid. One art pixel = a whole number of screen pixels: `UI_PIXEL = max(2, round(min(width / 480, height / 270)))`. That gives 2 on phones, 3 at 720p, 4 at 1080p.
+- Put it in one module with a helper `px(n) = n * UI_PIXEL`, and set every size, position, padding and border through it. Rebuild when the viewport size changes. Do not use a fractional `UIScale`; it breaks the grid.
 - Centring can land on half pixels. Give groups even sizes and round positions to whole screen pixels.
 - On a phone (`UI_PIXEL = 2`) a tap target needs at least 22 art pixels.
 
@@ -146,5 +146,5 @@ Feels like glossy toys lying on the screen. The rendered icons carry the style; 
 - Look for: different outline widths, mixed fonts, cut or uneven studs, blurry or uneven pixels, icons in different styles, text touching edges, stretched images, groups that collide on the phone, buttons under the thumbs.
 - Try the longest possible numbers and names, an empty list, a locked item and a button the player can't afford.
 - Tap every button at phone size, including quickly several times.
-- Run `scripts/hud_audit.luau`, best during a playtest with the device emulator on a phone. Set `PIXEL = true` for the pixel HUD.
+- Run `scripts/hud_audit.luau`, best during a playtest with the device emulator on a phone. Set `STYLE = "pixel"` for the pixel HUD.
 - Done when a screenshot with HUD looks like one game, not like a game with a template on top.

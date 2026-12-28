@@ -2,6 +2,8 @@
 
 Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far away. Not a 2008 retro copy, and not smooth low poly with studs thrown on top.
 
+Together with `blender-models.md`, this file replaces the rules on baked colour textures, bevel size and number of sides. Blockout, limits, import and checks still apply.
+
 ## Look first
 - List the existing stud materials, stud sizes, main colours (hex), bevel size and lighting. Reuse those exact materials and colours. Only create new ones if none exist.
 - In reference images check: stud shape, stud size next to the character, how much is studded and how much is smooth.
@@ -17,7 +19,7 @@ Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far
 - One main stud size for ground, walls, buildings and plots. If nothing exists yet, aim for about 0.5-1 stud per bump next to a 5-stud-tall character.
 - One half-size version for small props and pets. Never mix sizes on one object or on surfaces that touch.
 - Giant objects keep the main stud size. More studs is what makes them feel huge.
-- Tiling starts from the middle of a mesh face, so odd sizes slice the outer studs. Make face lengths whole multiples of the stud spacing, and let neighbouring pieces continue the same grid.
+- Tiling starts from the middle of a mesh face, so the wrong size slices the outer studs. An even number of studs along each side is the safest choice. Neighbouring pieces continue the same grid.
 
 ## What gets studs
 - Studs: ground, walls, roofs, platforms, crates, blocky bodies, all big flat faces including the sides.
@@ -42,7 +44,7 @@ Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far
 - Roblox parts for simple boxes, Blender for shapes parts can't do.
 - 1 unit = 1 stud. Model at final size and apply scale. Never stretch a stud mesh on one axis in Studio.
 - Roblox projects materials onto a mesh from a box around it and ignores your UVs. Keep stud faces flat and close to the axes, and mark the bevel edges sharp.
-- For the stud material, leave the mesh without `TextureID` or `SurfaceAppearance`. Split it by colour into separate parts and set `Color` in Studio. This replaces the baked colour texture from `blender-models.md`.
+- For the stud material, leave the mesh without `TextureID` or `SurfaceAppearance`. Split it by colour into separate parts and set `Color` in Studio.
 - If a mesh really needs its own texture, add studs as `Texture` objects on its six faces, at the same stud spacing.
 - Round objects: 8-12 flat sides if they need studs, or keep them smooth and put them on a studded base.
 
@@ -57,5 +59,5 @@ Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far
 ## Check
 - Capture from the player camera, close up, and from far away.
 - Look for: mixed stud sizes, cut or stretched studs, inverted studs, large plain faces, flickering overlapping surfaces, gaps, noisy studs in the distance, colours outside the palette.
-- Run `scripts/roblox_audit.luau` with `stud = true`.
+- Run `scripts/roblox_audit.luau` with `STYLE = "stud"`.
 - Done when a new object looks like it came from the same toy box as the rest.

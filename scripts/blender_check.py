@@ -87,7 +87,7 @@ def check_pixels(obj, bm, uv, notes):
         return
     if node.interpolation != "Closest":
         notes.append("image interpolation is not Closest")
-    wrong, off_grid, low, high = 0, 0, math.inf, 0.0
+    wrong, off_grid, stretched, slanted, low, high = 0, 0, 0, 0, math.inf, 0.0
     for face in bm.faces:
         points = [(l[uv].uv.x * width, l[uv].uv.y * height) for l in face.loops]
         area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1]))) / 2
@@ -100,10 +100,23 @@ def check_pixels(obj, bm, uv, notes):
             wrong += 1
         if any(abs(c - round(c)) > 0.05 for p in points for c in p):
             off_grid += 1
+        edges = list(zip(points, points[1:] + points[:1]))
+        ratios = [
+            math.dist(a, b) / loop.edge.calc_length()
+            for (a, b), loop in zip(edges, face.loops) if loop.edge.calc_length() > 0
+        ]
+        if ratios and min(ratios) >= 0 and max(ratios) > max(min(ratios), 1e-6) * 1.05:
+            stretched += 1
+        if len(points) == 4 and any(abs(a[0] - b[0]) > 0.5 and abs(a[1] - b[1]) > 0.5 for a, b in edges):
+            slanted += 1
     if wrong:
         notes.append(f"{wrong} faces off {PIXELS_PER_STUD} px per stud (found {low:.1f} to {high:.1f})")
     if off_grid:
         notes.append(f"{off_grid} faces with UV corners off the pixel grid")
+    if stretched:
+        notes.append(f"{stretched} faces with stretched pixels")
+    if slanted:
+        notes.append(f"{slanted} faces with slanted pixels (UV island rotated)")
     if node.image.channels == 4:
         alpha = node.image.pixels[3::4]
         soft = sum(1 for a in alpha if 0.01 < a < 0.99)

@@ -4,6 +4,8 @@ Two modes. **Mode A** (default): low-poly 3D models with crisp pixel-art texture
 
 Work like a senior pixel artist who also models in 3D. Blurry textures, random noise, or a normal model with a downscaled photo on it are failures.
 
+Together with `blender-models.md`, this file replaces the rules on bevels, smooth shading, number of sides, baked gradients and texture size. Blockout, limits, import and checks still apply.
+
 ## One pixel size for everything
 - One density for the whole game, written down. Default: 8 pixels per stud (a 5-stud character is 40 pixels tall). Chunkier: 4. More detailed: 16. If the game already has one, measure it and match it.
 - Every object, prop, character and effect uses that density. Big and small pixels next to each other ruin the style.
@@ -43,7 +45,7 @@ Work like a senior pixel artist who also models in 3D. Blurry textures, random n
 - Use Blender. 1 unit = 1 stud. Apply scale.
 - Image interpolation = Closest. View transform = Standard, so colours match.
 - UVs are straight rectangles snapped to the pixel grid, never rotated at odd angles or stretched. Every face has the same pixel density.
-- Extend colours 2-4 pixels past each UV island, because Roblox blends textures at a distance.
+- Extend colours past each UV island, by 2-4 pixels where there is room and at least 1 on tiny textures, because Roblox blends textures at a distance.
 - Export textures as PNG at original size, only fully opaque or fully transparent pixels.
 
 ## Roblox setup
@@ -51,6 +53,8 @@ Roblox added sharp pixels for 3D surfaces on 24 November 2026. Older habits (ups
 
 - Put a `SurfaceAppearance` in the MeshPart, set its `ColorMap`, and set `ResampleMode = Enum.ResamplerMode.Pixelated`. `Decal` and `Texture` have the same setting.
 - It does not work with `MeshPart.TextureID`, `MaterialVariant` or Terrain. Do not use those for pixel art.
+- The importer likes to put a colour texture into `TextureID`, where it stays blurry. After every import, move that image into a `SurfaceAppearance` with `Pixelated` and clear `TextureID`.
+- Older projects often use enlarged textures in `TextureID`. They look sharp too, but need far more memory. Build new assets the new way, and suggest converting the old ones instead of doing it unasked.
 - Upload at original size (e.g. 32x32 or 64x64). Never upscale these: an enlarged copy costs far more memory and adds nothing.
 - Flat, matte look: no normal map, no metal, high roughness. If you add other maps, make them the same size as the colour map.
 - Ground and walls: `Texture` objects with `StudsPerTileU/V` = tile pixels / density (32 px at 8 px per stud = 4 studs).
@@ -60,7 +64,7 @@ Roblox added sharp pixels for 3D surfaces on 24 November 2026. Older habits (ups
 This replaces the soft textures, glows and fades from `vfx.md`. Its timing, layering and performance rules still apply.
 
 - `ParticleEmitter`, `Beam` and `Trail` have no Pixelated setting. For these only, draw the sprite small and enlarge it by a whole number with nearest neighbour (32x32 drawn, x8 = 256 per frame, 4x4 frames on a 1024 sheet).
-- Particle size in studs = drawn pixels / density, so effect pixels match the world.
+- Particle size in studs = drawn pixels / density, so effect pixels match the world. Keep `Size` constant; growing and shrinking happens in the drawn frames.
 - Play like hand-drawn animation at about 12 fps: `OneShot` flipbook with `Lifetime` = frames / 12. Strong first frames, then break apart.
 - Hard edges, no soft glow, no smooth alpha fade, no free rotation. Shapes vanish by breaking into smaller clusters.
 - Small cubes in palette colours work well as debris.
@@ -71,6 +75,6 @@ See the pixel section in `hud.md`. World and HUD share the palette and the light
 ## Check
 - Capture from the player camera, close up and far away, next to a character and an existing asset.
 - Look for: blur, different pixel sizes, slanted or stretched pixels, colour bleeding at seams, noise, flat unshaded faces, flicker in the distance.
-- Run `scripts/blender_check.py` with `PIXELS_PER_STUD` set, and `scripts/roblox_audit.luau` with `pixel = true`.
+- Run `scripts/blender_check.py` with `PIXELS_PER_STUD` set, and `scripts/roblox_audit.luau` with `STYLE = "pixel"`.
 - If a texture is still weak, redraw it instead of adding detail.
 - Done when it looks hand-made and belongs to the same game as everything else.

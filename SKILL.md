@@ -9,29 +9,38 @@ The user decides what to build and in which style. This skill decides how good i
 
 ## 1. Pick the references
 
-Read only the files the task needs, before you start building.
+First settle the style, then read only the files the task needs, before you start building.
+
+**Style** - one per game, for the world, the effects and the HUD alike:
+
+| Style | How to recognise it | Read |
+|---|---|---|
+| Stud | Studded plastic, "Grow a Garden type" | `references/stud-style.md` |
+| Pixel | Pixel-art textures on 3D models, or voxels | `references/pixel-3d-style.md` |
+| Smooth | Clean stylized 3D without studs or pixels | no extra file, the others assume it |
+
+If the user names no style, match the existing game. Ask only if there is no game to look at.
+
+**Task:**
 
 | The task involves | Read |
 |---|---|
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
-| Any mesh, prop, creature or texture made in Blender | `references/blender-models.md` |
-| Stud look, studded plastic, "Grow a Garden type" | `references/stud-style.md` |
-| Pixel-art textures on 3D models, or voxels | `references/pixel-3d-style.md` |
-| HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (has a stud, a pixel and a 3D version) |
+| Any mesh, prop, building, pet, character or texture made in Blender | `references/blender-models.md` |
+| A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
+| HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-Combine them when the task needs it: a studded pet needs `blender-models.md` and `stud-style.md`. For a HUD, `hud.md` is enough on its own; add `blender-models.md` when icons are rendered from 3D models. Where two files disagree, the style file (stud or pixel) wins on surfaces, shapes, colour and resolution, because the general files assume a smooth stylized look.
+Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
-The HUD uses the same style as the world, never a second one. Do not combine stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both, say so and ask which one leads.
-
-If the style is unclear, look at the existing game and match it. Ask only if there is no game to look at and the request does not say.
+Never mix stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
 ## 2. Work in this order
 
 1. **Look first.** Take a screenshot from the real player camera. Note the style, background brightness, main colours (hex), material names, stud or pixel size, and bevel size. New work must look like it came from the same game.
 2. **Write a short brief.** For each asset or effect: what the player should feel or recognise, the main shape, 3-5 colours, the size next to a 5-stud character, and a budget.
-3. **Build big to small.** Main shape and timing first, detail last. A weak base does not get better with more detail.
+3. **Build big to small.** Main shape and timing first, detail last. A weak base does not get better with more detail. With many assets, finish one completely, check it, and use it as the standard for the rest.
 4. **Check with your eyes.** Capture it as listed in the reference file. Name the 3 weakest things you see, fix them, capture again.
-5. **Run the check script** (below) and fix or justify every finding.
+5. **Run the check script** (section 4) and fix or justify every finding.
 6. **Stop after 2-3 rounds.** More rounds rarely help and can make things worse. If one part is still weak, rebuild that part instead of tweaking numbers.
 7. **Report honestly.** Show the final captures and say what is still weak. If you could not see the result, say that plainly instead of claiming it looks good.
 
@@ -41,15 +50,18 @@ If the style is unclear, look at the existing game and match it. Ask only if the
 - Never change global lighting, bloom or colour correction to rescue one asset unless the user asks. It changes everything else in the game.
 - Never delete or overwrite work you did not make. Edit existing objects, or build next to them.
 - Assume many players are on phones: low particle counts, few large transparent layers, textures no bigger than needed.
-- Roblox changes quickly. If a property or limit here does not match what Studio shows, trust Studio and the current Roblox docs.
+- Never invent asset IDs. Use the project's own assets or make new ones, and confirm that each one loads.
+- Roblox changes quickly. If a property or limit here does not match what Studio shows, trust Studio and the current Roblox docs. If Studio offers its own guides for a technical step, follow them for the step and this skill for the look.
 - Numbers in the references are good starting values, not laws. The existing game and the user's request win.
 
 ## 4. Check scripts
 
-The scripts only read. They change nothing.
+The scripts only read. They change nothing. Each has its settings at the top: read the file, adjust them, then run its content.
 
-- `scripts/roblox_audit.luau` - run it in Studio (Command Bar or any tool that executes Luau). Set the switches at the top: `vfx`, `stud`, `pixel`. It lists stud sizes, big plain surfaces, stretched meshes, colour count, weak particle settings and blurry pixel textures.
-- `scripts/hud_audit.luau` - run it in Studio, best on the client during a playtest with a phone in the device emulator. It lists fonts, outline widths and tile sizes in use, buttons too small to tap, tiny or cut text, buttons under the thumbs or outside the safe area, and blurry pixel images.
-- `scripts/blender_check.py` - run it inside Blender. It checks the selected meshes, or all meshes if nothing is selected: triangle count, open edges, flipped normals, loose and doubled vertices, unapplied scale, materials and UVs. Set `PIXELS_PER_STUD` for pixel style to also check pixel density and grid.
+| Script | Where | What it finds |
+|---|---|---|
+| `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures |
+| `scripts/hud_audit.luau` | Studio, on the client during a playtest, with a phone in the device emulator. Set `STYLE` | Mixed fonts, outlines and tile sizes, buttons too small to tap or under the thumbs, tiny or cut text, missing safe area, blurry pixel images |
+| `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, unapplied scale, materials, UVs, uneven or stretched pixels |
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.

@@ -6,7 +6,7 @@
 
 local MIN_TOUCH = 44              -- smallest comfortable tap target in pixels
 local MIN_TEXT = 12               -- smallest readable text in pixels
-local PIXEL = false               -- true for the pixel HUD style
+local STYLE = "stud"              -- "stud", "pixel" or "smooth"
 local MAX_EXAMPLES = 5
 
 local out = {}
@@ -41,6 +41,7 @@ end
 local player = game:GetService("Players").LocalPlayer
 local ROOT = player and player:FindFirstChildOfClass("PlayerGui") or game:GetService("StarterGui")
 local screen = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.zero
+local onPhone = screen.X > 0 and math.min(screen.X, screen.Y) <= 500
 
 local function shown(gui)
 	local node = gui
@@ -62,7 +63,8 @@ local function hasBacking(gui)
 	return false
 end
 
-say(("== HUD (%s, %d x %d) =="):format(ROOT.Name, screen.X, screen.Y))
+say(("== HUD (%s, %d x %d, %s style) =="):format(ROOT.Name, screen.X, screen.Y, STYLE))
+if not onPhone then say("- screen is not phone sized: run again with a phone in the device emulator to check tapping") end
 local small, tiny, clipped, bare, thumb, off, noInset, empty, blurry, uneven =
 	bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket(), bucket()
 local fonts, strokes, corners, tiles = {}, {}, {}, {}
@@ -88,14 +90,15 @@ for _, d in ipairs(ROOT:GetDescendants()) do
 		if d:IsA("GuiButton") then
 			buttons += 1
 			if math.min(size.X, size.Y) < MIN_TOUCH then add(small, d, ("%d x %d"):format(size.X, size.Y)) end
-			if screen.X > 0 then
+			if onPhone then
 				local x, y = centre.X / screen.X, centre.Y / screen.Y
 				if y > 0.55 and (x < 0.3 or x > 0.8) then add(thumb, d) end
 			end
 			local layer = d:FindFirstAncestorWhichIsA("ScreenGui")
 			if layer and layer.ScreenInsets == Enum.ScreenInsets.None then add(noInset, d) end
 		end
-		if screen.X > 0 and (centre.X < 0 or centre.Y < -60 or centre.X > screen.X or centre.Y > screen.Y) then add(off, d) end
+		local outside = centre.X < 0 or centre.Y < -60 or centre.X > screen.X or centre.Y > screen.Y
+		if screen.X > 0 and outside and not d:FindFirstAncestorWhichIsA("ScrollingFrame") then add(off, d) end
 		local isText = d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")
 		if isText and d.Text ~= "" and d.TextTransparency < 1 then
 			tally(fonts, d.FontFace.Family:match("([^/]+)%.json$") or d.FontFace.Family)
@@ -105,12 +108,12 @@ for _, d in ipairs(ROOT:GetDescendants()) do
 			local outlined = d:FindFirstChildWhichIsA("UIStroke") or d:FindFirstChildWhichIsA("UIShadow")
 				or d.TextStrokeTransparency < 0.7
 			if not outlined and not hasBacking(d) then add(bare, d) end
-			if PIXEL and d.TextScaled then add(uneven, d) end
+			if STYLE == "pixel" and d.TextScaled then add(uneven, d) end
 		end
 		if d:IsA("ImageLabel") or d:IsA("ImageButton") then
 			if d.Image ~= "" then
 				if d.ScaleType == Enum.ScaleType.Tile then tally(tiles, tostring(d.TileSize)) end
-				if PIXEL and d.ResampleMode ~= Enum.ResamplerMode.Pixelated then add(blurry, d) end
+				if STYLE == "pixel" and d.ResampleMode ~= Enum.ResamplerMode.Pixelated then add(blurry, d) end
 			elseif d:IsA("ImageLabel") and d.BackgroundTransparency >= 1 then
 				add(empty, d)
 			end

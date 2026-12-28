@@ -28,8 +28,21 @@ Use Blender. Work like a senior stylized game prop and creature artist. A few pr
 - Hard limit 20,000 triangles per mesh. Targets: small prop 300-1,500, medium 1,500-5,000, hero 5,000-15,000. Spend them on silhouette and bevels.
 - Closed geometry with real thickness, normals facing out, no loose or duplicate vertices, quads where possible.
 - One material per mesh, one UV set, UVs inside 0-1. Textures 256-1024 px depending on size. Normal maps in OpenGL format.
+- Work at 1 Blender unit = 1 stud, so a Roblox character is about 5 units tall. Put a 5-unit block next to the model as a size reference.
 - Apply rotation and scale. Origin at the base centre, or at the hinge for moving parts. Moving parts are separate objects with clear names.
-- FBX export: Path Mode Copy + Embed Textures, Apply Scalings = FBX Unit Scale, Add Leaf Bones off, Bake Animation off unless it is animated.
+- Decorative and small parts get `CollisionFidelity = Box`. Repeat the same mesh with the same texture instead of making near-copies; Roblox can then draw them together.
+
+## Export and import
+- GLB (one file with textures inside) or FBX. FBX settings: Path Mode Copy + Embed Textures, Apply Scalings = FBX Unit Scale, Add Leaf Bones off, Bake Animation off unless it is animated.
+- Export copies or only the selected meshes, without cameras and lights. Uploads to Roblox are permanent, so check the file before sending it.
+- If Studio offers its own import guide or skill, follow it for the technical steps.
+
+The importer often changes things on the way in. Check each of these every time:
+1. **Size.** Unit conversion differs by format and is often wrong. Measure the height in studs, compare it with the plan and correct it with `Model:ScaleTo()`.
+2. **Colour.** Plain material colours can get lost, which leaves default grey (`#a3a2a5`). Set `Color` from the plan again.
+3. **Texture.** A colour texture may arrive in `MeshPart.TextureID` instead of a `SurfaceAppearance`, or not at all.
+4. **Anchoring.** Imported parts can arrive unanchored and fall apart in the playtest.
+5. **Direction.** Check with an asymmetric feature which side is the front.
 
 ## Work safely
 Name every object clearly. Edit existing objects instead of rebuilding everything. Never clear the scene or delete objects you didn't make. Save a version before big changes.
@@ -37,6 +50,6 @@ Name every object clearly. Edit existing objects instead of rebuilding everythin
 ## Check
 - After each stage, render front, side, back, top and 3/4, once in plain grey and once textured, plus a small image at gameplay distance.
 - Compare with the reference side by side and fix the biggest differences first.
-- Run `scripts/blender_check.py`.
-- Import into Roblox Studio and take a screenshot next to a player character in the real lighting. Check scale, textures, shading and collision.
+- Run `scripts/blender_check.py` before exporting.
+- After the import, take a screenshot in Studio next to a player character in the real lighting. Check size, textures, shading and collision.
 - Done when it looks as good as the best asset already in the game.
