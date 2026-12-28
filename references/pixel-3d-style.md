@@ -66,7 +66,7 @@ This replaces the soft textures, glows and fades from `vfx.md`. Its timing, laye
 - Small cubes in palette colours work well as debris.
 
 ## UI
-`ImageLabel` with `ResampleMode = Pixelated` and whole-number scaling. Pixel font for titles, readable font for long text. One border thickness everywhere.
+See the pixel section in `hud.md`. World and HUD share the palette and the light direction.
 
 ## Check
 - Capture from the player camera, close up and far away, next to a character and an existing asset.

@@ -51,7 +51,7 @@ Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far
 - Half-size studs on the body, smooth face. About 2,000-4,000 triangles.
 
 ## UI and effects
-- UI: a faint tiled stud image (`ScaleType = Tile`) behind panels and buttons, thick dark outline, chunky font. Studs never sit behind small text.
+- UI: see the stud section in `hud.md`.
 - Effects: chunky blocks, stars, rings and bubbles with hard edges, not realistic smoke.
 
 ## Check

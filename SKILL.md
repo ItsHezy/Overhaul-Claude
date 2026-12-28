@@ -1,6 +1,6 @@
 ---
 name: overhaul
-description: Raises the visual quality of anything built for Roblox - VFX and particle effects, 3D models made in Blender, maps, buildings, props, pets, characters and game UI - in the modern stud style, the 3D pixel or voxel style, or any other stylized look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, mesh, texture, map, plot, shop, pet, skin or icon, or when the user says something looks bad, cheap, flat, AI-made or not good enough. Use it even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "3D-Modell für Roblox", "Stud-Look" or "Pixel-Style". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
+description: Raises the visual quality of anything built for Roblox - VFX and particle effects, 3D models made in Blender, maps, buildings, props, pets, characters, HUD and menus - in the modern stud style, the 3D pixel or voxel style, or a smooth stylized 3D look. Use it whenever a task makes or changes something players will see in a Roblox game, such as an effect, aura, explosion, mesh, texture, map, plot, shop, pet, skin, icon, button, menu or HUD, or when the user says something looks bad, cheap, flat, AI-made or not good enough. Use it even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "3D-Modell für Roblox", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data stores or bug fixes with no visual part.
 ---
 
 # Overhaul: Roblox visual quality
@@ -17,10 +17,11 @@ Read only the files the task needs, before you start building.
 | Any mesh, prop, creature or texture made in Blender | `references/blender-models.md` |
 | Stud look, studded plastic, "Grow a Garden type" | `references/stud-style.md` |
 | Pixel-art textures on 3D models, or voxels | `references/pixel-3d-style.md` |
+| HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (has a stud, a pixel and a 3D version) |
 
-Combine them when the task needs it: a studded pet needs `blender-models.md` and `stud-style.md`. Where two files disagree, the style file (stud or pixel) wins on surfaces, shapes, colour and resolution, because the general files assume a smooth stylized look.
+Combine them when the task needs it: a studded pet needs `blender-models.md` and `stud-style.md`. For a HUD, `hud.md` is enough on its own; add `blender-models.md` when icons are rendered from 3D models. Where two files disagree, the style file (stud or pixel) wins on surfaces, shapes, colour and resolution, because the general files assume a smooth stylized look.
 
-Do not combine stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both, say so and ask which one leads.
+The HUD uses the same style as the world, never a second one. Do not combine stud and pixel style on one object. Studs run through `MaterialVariant`, and Roblox's sharp-pixel setting does not work there. If the user asks for both, say so and ask which one leads.
 
 If the style is unclear, look at the existing game and match it. Ask only if there is no game to look at and the request does not say.
 
@@ -45,9 +46,10 @@ If the style is unclear, look at the existing game and match it. Ask only if the
 
 ## 4. Check scripts
 
-Both scripts only read. They change nothing.
+The scripts only read. They change nothing.
 
 - `scripts/roblox_audit.luau` - run it in Studio (Command Bar or any tool that executes Luau). Set the switches at the top: `vfx`, `stud`, `pixel`. It lists stud sizes, big plain surfaces, stretched meshes, colour count, weak particle settings and blurry pixel textures.
+- `scripts/hud_audit.luau` - run it in Studio, best on the client during a playtest with a phone in the device emulator. It lists fonts, outline widths and tile sizes in use, buttons too small to tap, tiny or cut text, buttons under the thumbs or outside the safe area, and blurry pixel images.
 - `scripts/blender_check.py` - run it inside Blender. It checks the selected meshes, or all meshes if nothing is selected: triangle count, open edges, flipped normals, loose and doubled vertices, unapplied scale, materials and UVs. Set `PIXELS_PER_STUD` for pixel style to also check pixel density and grid.
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.

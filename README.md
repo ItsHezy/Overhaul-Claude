@@ -8,10 +8,16 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 | [Blender models](references/blender-models.md) | Shapes, bevels, textures, Roblox limits and export settings |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
+| [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
 
-It also has two read-only check scripts:
+![The three HUD looks: stud, pixel and 3D](assets/hud-preview.png)
+
+*Mock-up of the three HUD looks. Not a screenshot from a game.*
+
+It also has three read-only check scripts:
 
 - [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, too many colours, weak particle settings and blurry pixel textures in Studio.
+- [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
 - [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, loose vertices, unapplied scale and wrong pixel density in Blender.
 
 ## Install for Claude Code
@@ -32,7 +38,7 @@ Start a new session afterwards. Claude loads the skill by itself when you ask fo
 
 ## Use it with another AI
 
-Paste the matching file from `references/` under your normal prompt. Use the stud file or the pixel file, not both.
+Paste the matching file from `references/` under your normal prompt. Use the stud file or the pixel file, not both. For menus, use the HUD file and name the style you want.
 
 ## Good to know
 
