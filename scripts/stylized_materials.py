@@ -4,12 +4,12 @@ Load it inside Blender, then for example:
     make("wood", "ChestWood", "B5713C", grain="X", size=4)
     make("metal", "ChestGold", "F2B632", size=4)
 It creates (or updates) materials it made itself and touches nothing else. Assign them, then run
-bake_textures.py: Roblox cannot read shader nodes.
+bake_textures.py: no game engine can read Blender shader nodes.
 
 Every material is a few broad shapes in three related tones, not noise. Treat it as an underpainting:
 change colours, scale and contrast until it matches the game, then add what makes the object special.
 
-size = longest side of the object in studs. The pattern scales with it.
+size = longest side of the object in Blender units. The pattern scales with it.
 """
 import colorsys
 

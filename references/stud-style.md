@@ -1,4 +1,4 @@
-# Modern Roblox stud style
+# Modern stud style
 
 Chunky toy-like shapes, clean studded plastic, punchy colours, readable from far away. Not a 2008 retro copy, and not smooth low poly with studs thrown on top.
 

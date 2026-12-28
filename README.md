@@ -1,17 +1,18 @@
 # Overhaul-Claude
 
-A skill for Claude that raises the quality of everything players see in a Roblox game.
+A skill for Claude that raises the quality of everything players see in a game. Made for Roblox first, and usable for Unreal, Unity, Godot and web games too.
 
 | Part | What it covers |
 |---|---|
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
 | [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
-| [Blender models](references/blender-models.md) | Shapes, bevels, Roblox limits and export settings |
+| [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
 | [Maps and places](references/maps.md) | First view, landmarks, paths, depth, decoration and performance |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
+| [Other engines](references/engines.md) | Sizes, lenses, tools and settings for Unreal, Unity, Godot and the web |
 | [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
 
 ![The three HUD looks: stud, pixel and 3D](assets/hud-preview.png)
@@ -22,7 +23,7 @@ A skill for Claude that raises the quality of everything players see in a Roblox
 
 *Same model, same light. Left: plain colours. Right: textured with the two builder scripts. Rendered in Blender, not a screenshot from Roblox.*
 
-It also has four check scripts that change nothing:
+It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. Four of them check and change nothing:
 
 - [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
@@ -60,12 +61,12 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 
-Paste the matching file from `references/` under your normal prompt. Use the stud file or the pixel file, not both. For menus, use the HUD file and name the style you want.
+Paste the matching file from `references/` under your normal prompt. Use the stud file or the pixel file, not both. For menus, use the HUD file and name the style you want. For anything but Roblox, add `engines.md`.
 
 ## Good to know
 
-The numbers (particle counts, bevel sizes, triangle targets, colours) are starting values. Your game and your references come first. Roblox changes often, so trust Studio when something here does not match.
+The numbers (particle counts, bevel sizes, triangle targets, colours) are starting values. Your game and your references come first. Engines change often, so trust the editor when something here does not match.

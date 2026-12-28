@@ -21,13 +21,14 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+ENGINE = "roblox"      # roblox: 1 unit = 1 stud. unreal, unity, godot, web: 1 unit = 1 metre. unreal also gets a DirectX normal map
 MODE = "model"         # "model" or "tile"
 TARGET = ""            # model: mesh to texture, empty = active object
 HIGH_POLY = []         # model: names of detailed meshes to project onto the target
 UNWRAP = True          # model: new UVs on the copy, False = keep the UVs of the target
 PIECES = []            # tile: names of the pieces, empty = selected meshes
 TILE_CENTRE = (0, 0)   # tile: middle of the square
-TILE_SIZE = 8.0        # tile: side of the square in studs, later StudsPerTile
+TILE_SIZE = 8.0        # tile: side of the square in Blender units, for Roblox later StudsPerTile
 SIZE = 512             # pixels, a power of two
 OUT = "//textures"     # folder, // means next to the .blend file
 NAME = ""              # file name, empty = object name
@@ -274,7 +275,7 @@ def fresh_uvs(job, obj):
 
 
 def uv_use(mesh, side=256):
-    """Share of the image covered by faces, share used by several faces, pixels per stud."""
+    """Share of the image covered by faces, share used by several faces, pixels per Blender unit."""
     mesh.calc_loop_triangles()
     uv = np.empty(len(mesh.loops) * 2, dtype=np.float32)
     mesh.uv_layers.active.data.foreach_get("uv", uv)
@@ -411,6 +412,18 @@ def store(image, folder, name, channel, notes):
     image.filepath_raw = path
     image.file_format = "PNG"
     image.save()
+    if channel == "Normal" and ENGINE == "unreal":  # Blender shows the OpenGL one, Unreal gets the other
+        flipped = bpy.data.images.new("bake_directx", SIZE, SIZE, alpha=False)
+        flipped.colorspace_settings.name = "Non-Color"
+        values = np.empty(SIZE * SIZE * 4, dtype=np.float32)
+        image.pixels.foreach_get(values)
+        values = values.reshape(-1, 4)
+        inside = values[:, :3].any(axis=1)
+        values[inside, 1] = 1 - values[inside, 1]
+        flipped.pixels.foreach_set(values.ravel())
+        flipped.filepath_raw, flipped.file_format = os.path.join(folder, f"{name}_Normal_DirectX.png"), "PNG"
+        flipped.save()
+        notes.append(f"for Unreal use {name}_Normal_DirectX.png")
     return path
 
 
@@ -479,9 +492,10 @@ def main():
             if UNWRAP:
                 fresh_uvs(job, work)
             used, shared, density = uv_use(work.data)
-            notes.append(f"{density:.0f} pixels per stud, {100 * used:.0f}% of the image used")
-            if density < 40:
-                notes.append(f"below 40 pixels per stud looks blurry up close, SIZE = {SIZE * 2} would double it")
+            unit, least = ("stud", 40) if ENGINE == "roblox" else ("metre", 150)
+            notes.append(f"{density:.0f} pixels per {unit}, {100 * used:.0f}% of the image used")
+            if density < least:
+                notes.append(f"below {least} pixels per {unit} looks blurry up close, SIZE = {SIZE * 2} would double it")
             if shared > 0.05:
                 notes.append(f"{100 * shared:.0f}% of the UVs overlap, shadows of one face show up on others")
             sources = [job.copy(p) for p in pieces]
@@ -555,8 +569,10 @@ def main():
         print(f"- {channel}: {path}")
     if target:
         print(f"- new object: {finished_object(target, final, paths, name).name}")
-    else:
+    elif ENGINE == "roblox":
         print(f"- set StudsPerTile to {TILE_SIZE:g}")
+    else:
+        print(f"- one repeat covers {TILE_SIZE:g} m")
     for note in notes:
         print("- note: " + note)
     print("Look at the images now, then run texture_check.py on the folder.")

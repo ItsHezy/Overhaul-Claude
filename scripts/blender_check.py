@@ -1,4 +1,4 @@
-"""Roblox mesh check for Blender. Read-only: it never changes the scene.
+"""Mesh check for Blender, for Roblox and other engines. Read-only: it never changes the scene.
 
 Run it inside Blender. It checks the selected meshes, or every mesh if none is selected.
 Every finding is a question: fix it, or say why it is on purpose.
@@ -10,9 +10,11 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-PIXELS_PER_STUD = None  # pixel style only, e.g. 8 (1 Blender unit = 1 stud)
-TRIANGLE_LIMIT = 20000  # Roblox limit per mesh
+ENGINE = "roblox"  # roblox: 1 Blender unit = 1 stud. unreal, unity, godot, web: 1 Blender unit = 1 metre
+PIXELS_PER_STUD = None  # pixel style only: texture pixels per Blender unit, e.g. 8
+TRIANGLE_LIMIT = 20000 if ENGINE == "roblox" else 100000  # Roblox: hard limit per mesh. Others: worth a second thought
 MERGE_DISTANCE = 0.0001
+UNIT = "stud" if ENGINE == "roblox" else "metre"
 
 
 def linked_image(obj):
@@ -63,9 +65,9 @@ def check_geometry(bm, notes):
 def check_uv(obj, bm, notes):
     layers = bm.loops.layers.uv
     if not layers:
-        notes.append("no UV map (fine if Roblox materials colour it)")
+        notes.append("no UV map (fine if a repeating material without UVs colours it)")
         return
-    if len(layers) > 1:
+    if len(layers) > 1 and ENGINE == "roblox":
         notes.append(f"{len(layers)} UV maps, Roblox uses one")
     uv = layers.active
     outside = sum(
@@ -138,9 +140,9 @@ def check_texture_space(obj, bm, notes):
         for share in (0.1, 0.5, 0.9):
             if seen >= whole * share:
                 marks.setdefault(share, density)
-    notes.append(f"info: about {marks[0.5]:.0f} texture pixels per stud")
+    notes.append(f"info: about {marks[0.5]:.0f} texture pixels per {UNIT}")
     if marks[0.9] > 2 * max(marks[0.1], 0.01):
-        notes.append(f"uneven sharpness, {marks[0.1]:.0f} to {marks[0.9]:.0f} pixels per stud")
+        notes.append(f"uneven sharpness, {marks[0.1]:.0f} to {marks[0.9]:.0f} pixels per {UNIT}")
 
 
 def check_pixels(obj, bm, uv, notes):
@@ -177,7 +179,7 @@ def check_pixels(obj, bm, uv, notes):
         if len(points) == 4 and any(abs(a[0] - b[0]) > 0.5 and abs(a[1] - b[1]) > 0.5 for a, b in edges):
             slanted += 1
     if wrong:
-        notes.append(f"{wrong} faces off {PIXELS_PER_STUD} px per stud (found {low:.1f} to {high:.1f})")
+        notes.append(f"{wrong} faces off {PIXELS_PER_STUD} px per {UNIT} (found {low:.1f} to {high:.1f})")
     if off_grid:
         notes.append(f"{off_grid} faces with UV corners off the pixel grid")
     if stretched:
@@ -205,15 +207,15 @@ def check(obj, depsgraph):
             bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         triangles = sum(len(f.verts) - 2 for f in bm.faces)
         if triangles > TRIANGLE_LIMIT:
-            notes.append(f"over the Roblox limit of {TRIANGLE_LIMIT} triangles")
+            notes.append(f"over {TRIANGLE_LIMIT} triangles" + (", the Roblox limit" if ENGINE == "roblox" else ""))
         check_geometry(bm, notes)
         check_uv(obj, bm, notes)
     finally:
         bm.free()
         evaluated.to_mesh_clear()
     materials = {s.material.name for s in obj.material_slots if s.material}
-    if len(materials) > 1:
-        notes.append(f"{len(materials)} materials, Roblox allows one per mesh")
+    if len(materials) > (1 if ENGINE == "roblox" else 2):
+        notes.append(f"{len(materials)} materials, " + ("Roblox allows one per mesh" if ENGINE == "roblox" else "each one is drawn separately"))
     size = [round(d, 3) for d in obj.dimensions]
     return {"triangles": triangles, "size": size, "findings": notes}
 

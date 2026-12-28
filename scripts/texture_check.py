@@ -1,4 +1,4 @@
-"""Checks texture images before they go to Roblox. It never changes your files.
+"""Checks texture images before they go into the game. It never changes your files.
 
     python texture_check.py textures/ --studs 8 --tile --style smooth --preview preview.png
     python texture_check.py leaf.png --bleed
@@ -7,6 +7,8 @@ Needs numpy plus Pillow. Without Pillow, run it inside Blender: fill in FILES be
 Every finding is a question: fix it, or say why it is on purpose.
 
 --studs    width of the surface in studs that the image covers once, to judge sharpness
+--metres   the same in metres, for engines that measure in metres
+--engine   roblox (default), unreal, unity, godot or web. Decides which way the green of a normal map points
 --tile     the image repeats, so check seams and spots that stand out
 --style    smooth, stud or pixel
 --particle for effect images and icons on transparent ground. Flipbooks: --particle 4 for a 4x4 sheet
@@ -21,6 +23,8 @@ import numpy as np
 
 FILES = []          # images or folders, used inside Blender
 STUDS = None
+METRES = None
+ENGINE = "roblox"
 TILE = False
 STYLE = "smooth"
 PREVIEW = ""
@@ -111,16 +115,16 @@ def check_size(rgba, kind, notes):
         notes.append("size is not a power of two (64, 128, 256, 512, 1024)")
     if max(w, h) > 1024:
         notes.append("larger than 1024, only worth it for big surfaces seen up close")
-    if STUDS:
-        density = w / STUDS
-        notes.append(f"info: {density:.0f} pixels per stud")
+    if STUDS or METRES:
+        density, unit, low, high = (w / METRES, "metre", 100, 1100) if METRES else (w / STUDS, "stud", 24, 160)
+        notes.append(f"info: {density:.0f} pixels per {unit}")
         if STYLE == "pixel":
             if abs(density - round(density)) > 0.01:
-                notes.append("pixels per stud is not a whole number")
-        elif density < 24:
-            notes.append("below 24 pixels per stud, looks blurry up close")
-        elif density > 160:
-            notes.append("above 160 pixels per stud, a smaller image looks the same in the game")
+                notes.append(f"pixels per {unit} is not a whole number")
+        elif density < low:
+            notes.append(f"below {low} pixels per {unit}, looks blurry up close")
+        elif density > high:
+            notes.append(f"above {high} pixels per {unit}, a smaller image looks the same in the game")
     if STYLE == "pixel":
         for k in (32, 16, 8, 4, 2):
             if min(w, h) // k >= 8 and w % k == 0 and h % k == 0 and np.array_equal(grow(rgba[::k, ::k], k), rgba):
@@ -244,10 +248,12 @@ def check_normal(rgb, notes):
     b = (np.roll(dy, -1, 1) - np.roll(dy, 1, 1))[2:-2, 2:-2]
     ok = used[2:-2, 2:-2]
     good, bad = np.square(a - b)[ok].mean(), np.square(a + b)[ok].mean()
-    if good > 1.5 * bad:
-        notes.append("green channel looks inverted (DirectX). Roblox needs OpenGL: flip green")
-    elif bad < 1.2 * good:
-        notes.append("info: could not tell OpenGL from DirectX, check that bumps stick out in Studio")
+    if ENGINE == "unreal" and bad > 1.5 * good:
+        notes.append("green channel looks like OpenGL. Unreal expects DirectX: flip green, or tick Flip Green Channel on the texture")
+    elif ENGINE != "unreal" and good > 1.5 * bad:
+        notes.append(f"green channel looks inverted (DirectX). {ENGINE.capitalize()} needs OpenGL: flip green")
+    elif max(good, bad) <= 1.5 * min(good, bad):
+        notes.append("info: could not tell OpenGL from DirectX, check in the game that bumps stick out")
 
 
 def check_mask(rgb, kind, notes):
@@ -367,6 +373,8 @@ if __name__ == "__main__":
         cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         cli.add_argument("paths", nargs="+")
         cli.add_argument("--studs", type=float)
+        cli.add_argument("--metres", "--meters", type=float)
+        cli.add_argument("--engine", choices=["roblox", "unreal", "unity", "godot", "web"], default="roblox")
         cli.add_argument("--tile", action="store_true")
         cli.add_argument("--style", choices=["smooth", "stud", "pixel"], default="smooth")
         cli.add_argument("--particle", type=int, nargs="?", const=1, default=0)
@@ -374,5 +382,5 @@ if __name__ == "__main__":
         cli.add_argument("--bleed", action="store_true")
         args = cli.parse_args()
         STUDS, TILE, STYLE, PREVIEW, BLEED = args.studs, args.tile, args.style, args.preview, args.bleed
-        PARTICLE = args.particle
+        PARTICLE, METRES, ENGINE = args.particle, args.metres, args.engine
         main(args.paths)

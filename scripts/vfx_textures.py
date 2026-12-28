@@ -1,4 +1,4 @@
-"""Draws stylized particle textures for Roblox: white and grey on transparent, ready to tint.
+"""Draws stylized particle textures for any engine: white and grey on transparent, ready to tint.
 
     python vfx_textures.py out/                     all of them
     python vfx_textures.py out/ slash puff ring     only some
