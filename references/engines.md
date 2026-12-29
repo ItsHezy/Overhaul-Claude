@@ -106,6 +106,7 @@ Then `scripts/frame_check.py` on the picture, and look at it yourself. `scripts/
 ## 9. Pixel and stud look
 - **Pixel:** the look lives in the files, the sharpness in the engine. Unreal: filter `Nearest`, no mipmaps or the 2D pixel group, compression for user interface. Unity: `Point`, no compression. Godot: texture filter `Nearest` in the material, `Nearest Mipmap` against flicker. three.js: `NearestFilter` for magnification. Turn off temporal smoothing if it smears the pixels.
 - Same pixels per metre on every object: 8 per stud correspond to about 22 per metre. Choose 16 or 32.
+- A transform scale on a textured object scales its pixels: `localScale`, `scale`, `Transform` and size tweens alike. Leave it at 1 and give every size its own texture or model (`pixel-3d-style.md`). Unity also resizes images like 192x192 to 256 on import unless `Non-Power of 2` is `None`, which breaks the pixels.
 - **Studs:** outside Roblox there is no material for it. Make one stud as a repeating normal and shading map, aligned to the world grid, one size everywhere, and follow `stud-style.md` for the rest. Toy bricks of a known brand are not the goal: no logos, own proportions.
 
 ## 10. Check

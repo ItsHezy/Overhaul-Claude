@@ -41,7 +41,7 @@ These are the numbers for Roblox. Other engines: `engines.md`.
 - If Studio offers its own import guide or skill, follow it for the technical steps.
 
 The importer often changes things on the way in. Check each of these every time:
-1. **Size.** Unit conversion differs by format and is often wrong. Measure the height in studs, compare it with the plan and correct it with `Model:ScaleTo()`.
+1. **Size.** Unit conversion differs by format and is often wrong. Measure the height in studs and compare it with the plan. If the whole import is off by one unit factor, correct it once with `Model:ScaleTo()` to the size it was modelled and textured for. To get a bigger or smaller version, never scale: the texture gets coarse or blurry with it (`textures.md`, section 2, and `pixel-3d-style.md`).
 2. **Colour.** Plain material colours can get lost, which leaves default grey (`#a3a2a5`). Set `Color` from the plan again.
 3. **Texture.** A colour texture may arrive in `MeshPart.TextureID` instead of a `SurfaceAppearance`, or not at all.
 4. **Anchoring.** Imported parts can arrive unanchored and fall apart in the playtest.

@@ -60,7 +60,7 @@ Nature follows reasons, chance does not. Scatter by rules:
 1. **Where:** slope, height, distance to water and path, light and shade. A mask, not the whole area.
 2. **Families:** one big tree, 3-5 small ones around it, bushes at the edge, flowers in the gap, stones between. Then nothing for a while.
 3. **Density falls off** from the middle of a cluster outwards, and towards the path.
-4. **Variation:** turn at random, size 80-120%, lean up to 5 degrees, slight tint per plant. 2-4 models per kind are enough.
+4. **Variation:** turn at random, size 80-120%, lean up to 5 degrees, slight tint per plant. 2-4 models per kind are enough. In pixel style keep the size within 10% and use 3-5 models of different height instead of scaling.
 5. **Keep free:** paths plus 2 studs, doors, sightlines to landmarks, places where people fight.
 
 - Smallest distance between trunks instead of pure chance, otherwise trees grow into each other.
@@ -71,7 +71,7 @@ Nature follows reasons, chance does not. Scatter by rules:
 - Every place answers: who was here, what did they do, what happened last? An open crate, tools, one missing cup.
 - Work from use: chairs stand crooked, things lie where hands reach, wear is where feet walk.
 - Hero prop in the middle of attention, helpers around it, filler at the edge. One hero per view.
-- Combine existing assets before building new ones: turned, scaled up to about 130%, half sunk, stacked, in another tint.
+- Combine existing assets before building new ones: turned, half sunk, stacked, in another tint, scaled up to about 130% if they have no pixel texture and no studs. A rock at 3 times its size is a blurry rock, not a cliff: big things need their own model.
 - Leave a third of every surface empty.
 
 ## 9. Areas, colour and light

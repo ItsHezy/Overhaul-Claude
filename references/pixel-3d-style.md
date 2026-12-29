@@ -10,7 +10,38 @@ Together with `blender-models.md`, this file replaces the rules on bevels, smoot
 - One density for the whole game, written down. Default: 8 pixels per stud (a 5-stud character is 40 pixels tall). Chunkier: 4. More detailed: 16. If the game already has one, measure it and match it.
 - Every object, prop, character and effect uses that density. Big and small pixels next to each other ruin the style.
 - Model on the pixel grid: at 8 px per stud, all sizes are multiples of 0.125 studs. No geometry thinner than one pixel.
-- Never scale a finished object to resize it. Rebuild or re-texture it at the right density.
+- Never scale a finished object to resize it, not in Blender, not in the editor, not in a script. See the next section.
+
+## The same thing in several sizes
+A texture has a fixed number of pixels. Make a pet 3 times as big and every pixel on it is 3 times as big: a giant with four squares for an eye, standing on ground with fine pixels. It looks like a cheap blow-up, and it is the most common way to ruin this style. It usually happens late and in a script: pets that grow, giant or rare variants, bosses made from normal enemies, eggs, trophies, shop displays.
+
+![Small pet, the same pet scaled 3 times with huge pixels, and a version redrawn with small pixels](../assets/scaling-preview.jpg)
+
+**Before painting, list every size the object will ever have**, including growth stages and rare giants. Ask if the plan does not say. Then:
+
+| New size compared to the drawn one | What to do |
+|---|---|
+| 0.9 to 1.1 times | Scaling is fine, nobody sees it |
+| Up to 4 times | Same mesh, own texture: old image size times the factor, then redraw. 2 and 4 are the easiest, because the image stays at 64, 128, 256 and every UV edge stays on a pixel. With 3 the script fills the image up to the next such size and prints how to shrink the UVs |
+| More than 4 times | Own model. The body gets small repeating patterns at the normal density, only the face gets its own texture. What used to be three pixels (eyes, buttons, claws, teeth) becomes real geometry |
+| Smaller | Own, simpler texture with fewer pixels. Keep the silhouette, the eyes and one marking, drop the rest. A shrunk texture flickers |
+| Stretched on one axis | Never. Pixels turn into rectangles. Change the mesh and its UVs |
+
+**Making the bigger texture**
+1. `python scripts/pixel_resize.py Cat_Color.png --was 6 --studs 12` makes the base layer: right number of pixels, stair steps rounded, same palette. Enlarging it with nearest neighbour instead changes nothing at all, it only looks like more pixels in the file.
+2. Redraw it. This is the actual work: eyes with pupil, light and rim, a real mouth, ragged edges between two colours, clusters of fur, scales or cracks, a shadow under the chin. Outlines and highlights are 1-2 pixels thick again, not 3 or 6.
+3. Large calm areas now need some life, but the clusters have the same size in pixels as on the small version and on the ground.
+4. Put the small one, the big one and the ground into one picture. All pixels have the same size, or it is not finished.
+
+**Growing in the game**
+- A short pop is fine: up to about 15% for less than half a second, then back.
+- Lasting growth runs in stages. Each stage is its own finished model. Swap them behind a flash, a poof or a white frame (`animation.md`, section 7). Never let `ScaleTo` or a size tween do the growing.
+- Random weights and sizes stay within 10% of a stage. The next stage takes over above that.
+- `Model:ScaleTo()` also scales the effects inside the model, so their pixels grow too. Give each stage its own effects.
+- `Texture` objects are stretched along by `ScaleTo`. Compare `StudsPerTileU/V` afterwards and set the normal value again.
+- Voxel models (mode B): scaling makes bigger cubes. Build the big version again on the same grid, with more cubes.
+
+If a finished game already has scaled models, find them with `scripts/roblox_audit.luau` (section SIZES), start with the ones players see biggest and most often, and show the list before rebuilding everything.
 
 ## Plan
 - Brief: silhouette, main shapes, texture size, palette (hex), light direction.
@@ -75,7 +106,7 @@ See the pixel section in `hud.md`. World and HUD share the palette and the light
 
 ## Check
 - Capture from the player camera, close up and far away, next to a character and an existing asset.
-- Look for: blur, different pixel sizes, slanted or stretched pixels, colour bleeding at seams, noise, flat unshaded faces, flicker in the distance.
+- Look for: blur, different pixel sizes (above all on big versions of small things), slanted or stretched pixels, colour bleeding at seams, noise, flat unshaded faces, flicker in the distance.
 - Run `scripts/texture_check.py` with `--style pixel`, `scripts/blender_check.py` with `PIXELS_PER_STUD` set, and `scripts/roblox_audit.luau` with `STYLE = "pixel"`.
 - If a texture is still weak, redraw it instead of adding detail.
 - Done when it looks hand-made and belongs to the same game as everything else.

@@ -8,6 +8,8 @@ local STYLE = "stud"              -- "stud", "pixel" or "smooth"
 local BIG_FACE = 64               -- studs^2 from which a plain surface counts as big
 local MAX_EXAMPLES = 6
 local MAX_COLOURS = 60
+local MEASURE = 40                -- different textured models whose pixels per stud get measured, 0 = off
+local PIXELS_PER_STUD = nil       -- your density, e.g. 8. nil = the most common one counts as right
 
 local out = {}
 local function say(text) table.insert(out, text) end
@@ -210,6 +212,158 @@ if STYLE == "smooth" then
 	report("only a colour map, no roughness or normal map", onlyColour)
 	report("material variants with only a colour map", matVariants)
 end
+
+-- Sizes --------------------------------------------------------------------
+-- A texture has a fixed number of pixels. Scale the model and the pixels grow with it.
+say("== SIZES ==")
+local AssetService = game:GetService("AssetService")
+local LIMIT = STYLE == "pixel" and 1.15 or 2 -- how much coarser than the rest is too much
+local function colourMap(mesh)
+	local surface = mesh:FindFirstChildWhichIsA("SurfaceAppearance")
+	return surface and map(surface, "ColorMap") or map(mesh, "TextureID")
+end
+local function growth(mesh) -- size now compared to the size at import
+	local product, n = 1, 0
+	for _, axis in ipairs({ "X", "Y", "Z" }) do
+		if mesh.MeshSize[axis] > 0.01 then product *= mesh.Size[axis] / mesh.MeshSize[axis]; n += 1 end
+	end
+	return n > 0 and product ^ (1 / n) or 1
+end
+
+local scaledModels, stretchedTexture = bucket(), bucket()
+local kinds, kindList = {}, {}
+for _, d in ipairs(all) do
+	if d:IsA("Model") then
+		local ok, factor = pcall(function() return d:GetScale() end)
+		if ok and math.abs(factor - 1) > 0.02 then add(scaledModels, d) end
+	elseif d:IsA("MeshPart") and d.Transparency < 1 then
+		local image = colourMap(d)
+		if image then
+			if isStretched(d) then add(stretchedTexture, d) end
+			local key = d.MeshId .. "|" .. image
+			local kind = kinds[key]
+			if not kind then
+				kind = { image = image, all = {} }
+				kinds[key] = kind
+				table.insert(kindList, kind)
+			end
+			table.insert(kind.all, { mesh = d, growth = growth(d) })
+		end
+	end
+end
+
+-- The same model with the same texture in very different sizes
+local mixed = {}
+for _, kind in ipairs(kindList) do
+	table.sort(kind.all, function(a, b) return a.growth < b.growth end)
+	local small, big = kind.all[1], kind.all[#kind.all]
+	if big.growth / small.growth > LIMIT then
+		table.insert(mixed, { big.growth / small.growth, small.mesh, big.mesh })
+	end
+end
+table.sort(mixed, function(a, b) return a[1] > b[1] end)
+if #mixed > 0 then
+	say(("- same model and texture in different sizes: %d  <- the big ones need their own texture"):format(#mixed))
+	for i = 1, math.min(MAX_EXAMPLES, #mixed) do
+		say(("    %.1f times: %s and %s"):format(mixed[i][1], mixed[i][2]:GetFullName(), mixed[i][3]:GetFullName()))
+	end
+end
+report("textured meshes stretched on one axis (pixels turn into rectangles)", stretchedTexture)
+report("models scaled with ScaleTo (fine as an import fix, wrong for making things bigger)", scaledModels)
+
+-- Real pixels per stud, from the UVs. Needs access to the asset, so meshes and images of other owners are skipped.
+local function imageSize(id)
+	local image = AssetService:CreateEditableImageAsync(Content.fromUri(id))
+	local size = image.Size
+	image:Destroy()
+	return size
+end
+local function density(kind) -- pixels per stud at the size of the import
+	local mesh = kind.all[1].mesh
+	local size = imageSize(kind.image)
+	local edit = AssetService:CreateEditableMeshAsync(Content.fromUri(mesh.MeshId))
+	local ok, result = pcall(function()
+		local faces, values = edit:GetFaces(), {}
+		for i = 1, #faces, math.max(1, math.floor(#faces / 300)) do
+			local corners, uvs = edit:GetFaceVertices(faces[i]), edit:GetFaceUVs(faces[i])
+			local a, b, c = edit:GetPosition(corners[1]), edit:GetPosition(corners[2]), edit:GetPosition(corners[3])
+			local p, q, r = edit:GetUV(uvs[1]), edit:GetUV(uvs[2]), edit:GetUV(uvs[3])
+			local area = (b - a):Cross(c - a).Magnitude / 2
+			local pixels = math.abs((q.X - p.X) * (r.Y - p.Y) - (q.Y - p.Y) * (r.X - p.X)) / 2 * size.X * size.Y
+			if area > 1e-5 and pixels > 1e-3 then table.insert(values, { math.sqrt(pixels / area), area }) end
+		end
+		table.sort(values, function(x, y) return x[1] < y[1] end)
+		local total, sum = 0, 0
+		for _, v in ipairs(values) do total += v[2] end
+		for _, v in ipairs(values) do
+			sum += v[2]
+			if sum >= total / 2 then return v[1] end
+		end
+		return nil
+	end)
+	edit:Destroy()
+	return ok and result or nil
+end
+
+local tooCoarse = 0
+if MEASURE > 0 and #kindList > 0 then
+	table.sort(kindList, function(a, b) return #a.all > #b.all end)
+	local found, skipped, groups, order = {}, 0, {}, {}
+	for i = 1, math.min(MEASURE, #kindList) do
+		local ok, value = pcall(density, kindList[i])
+		if ok and value then
+			for _, one in ipairs(kindList[i].all) do
+				table.insert(found, { mesh = one.mesh, value = value / one.growth })
+			end
+		else
+			skipped += 1
+		end
+	end
+	for _, one in ipairs(found) do
+		local key = math.round(math.log(one.value, 2) * 4) -- steps of about 19%
+		if not groups[key] then groups[key] = { n = 0, sum = 0 }; table.insert(order, key) end
+		groups[key].n += 1
+		groups[key].sum += one.value
+	end
+	table.sort(order, function(a, b) return groups[a].n > groups[b].n end)
+	if #found > 0 then
+		say("- measured pixels per stud:")
+		for i = 1, math.min(8, #order) do
+			say(("    %dx about %.3g"):format(groups[order[i]].n, groups[order[i]].sum / groups[order[i]].n))
+		end
+		local right = PIXELS_PER_STUD or groups[order[1]].sum / groups[order[1]].n
+		local coarse, fine = {}, bucket()
+		for _, one in ipairs(found) do
+			if right / one.value > LIMIT then table.insert(coarse, one) end
+			if STYLE == "pixel" and one.value / right > LIMIT then add(fine, one.mesh) end
+		end
+		table.sort(coarse, function(a, b) return a.value < b.value end)
+		tooCoarse = #coarse
+		if #coarse > 0 then
+			say(("- texture too coarse for the size, compared with %.3g pixels per stud: %d"):format(right, #coarse))
+			for i = 1, math.min(MAX_EXAMPLES, #coarse) do
+				say(("    pixels %.1f times too big: %s"):format(right / coarse[i].value, coarse[i].mesh:GetFullName()))
+			end
+		end
+		report("pixels smaller than on the other models", fine)
+	end
+	if skipped > 0 then say(("- could not be measured (no access to the asset, Mesh and Image APIs turned off, or no usable UVs): %d"):format(skipped)) end
+	if #kindList > MEASURE then say(("- only the %d most used of %d textured models were measured, raise MEASURE for more"):format(MEASURE, #kindList)) end
+end
+
+-- Pets are often scaled by a script during play, so they look fine in Edit mode
+local scalers = bucket()
+for _, name in ipairs({ "Workspace", "ReplicatedStorage", "ReplicatedFirst", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "StarterPack" }) do
+	local ok, service = pcall(game.GetService, game, name)
+	for _, d in ipairs(ok and service and service:GetDescendants() or {}) do
+		if d:IsA("LuaSourceContainer") then
+			local source = read(d, "Source")
+			if type(source) == "string" and string.find(source, ":ScaleTo%s*%(") then add(scalers, d) end
+		end
+	end
+end
+report("scripts that scale models during play (textures get coarse, use a finished version per size)", scalers)
+if scaledModels.count + stretchedTexture.count + scalers.count + #mixed + tooCoarse == 0 then say("- nothing scaled found in ROOTS") end
 
 -- Effects ------------------------------------------------------------------
 say("== EFFECTS ==")

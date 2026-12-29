@@ -44,7 +44,7 @@ Everything without studs (signs, faces, smooth hero parts, dirt and wear) follow
 
 ## Blender meshes with studs
 - Roblox parts for simple boxes, Blender for shapes parts can't do.
-- 1 unit = 1 stud. Model at final size and apply scale. Never stretch a stud mesh on one axis in Studio.
+- 1 unit = 1 stud. Model at final size and apply scale. Never stretch a stud mesh on one axis in Studio. If studs are modelled or painted on, do not scale it evenly either: the studs grow with it and no longer match the world. Studs from a `MaterialVariant` keep their size, but bevels and painted faces still get coarse, so build giants as their own model.
 - Roblox projects materials onto a mesh from a box around it and ignores your UVs. Keep stud faces flat and close to the axes, and mark the bevel edges sharp.
 - For the stud material, leave the mesh without `TextureID` or `SurfaceAppearance`. Split it by colour into separate parts and set `Color` in Studio.
 - If a mesh really needs its own texture, add studs as `Texture` objects on its six faces, at the same stud spacing.

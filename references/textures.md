@@ -25,6 +25,11 @@ Put things into one atlas only when they appear together and share a material. R
 - Aim for about 50 pixels per stud on normal objects: 256 px for 5 studs, 512 for 10, 1024 for 20. Hero objects and things held in front of the camera get up to 100-128.
 - From the normal camera, 15 studs away, one stud is about 50 pixels tall on a 1080p screen. More pixels per stud than that only show up close, and shapes smaller than about 0.1 stud are lost.
 - Neighbouring objects have the same sharpness. A crisp crate on a blurry floor looks broken.
+- **Scaling an object scales its texture.** At 3 times the size, 50 pixels per stud become 17, and brush strokes, seams and dirt get 3 times as thick. A giant pet made with `ScaleTo` looks blurry and like a toy held too close. Decide the final sizes before you texture. In pixel style the limit is 10%, see `pixel-3d-style.md`. In smooth style about 1.5 times is the limit, then use one of these:
+  - A new bake or a new painting from the same model at the bigger size, with finer strokes and more small shapes.
+  - A pattern that repeats (`MaterialVariant`, or `Texture` objects with the normal `StudsPerTile`) for the body, and an own texture only for face and markings.
+  - Flat colours, gradients and real geometry. They stay clean at any size, so plan things that grow a lot this way from the start.
+- Pixels per stud a big object needs = 770 / the nearest distance in studs from which players normally see it (1080p, field of view 70). Seen from 40 studs that is about 20, so a 60-stud pet needs about 1200 pixels over its height, not 3000.
 - Always powers of two. Doubling the size costs four times the memory. File size and format do not matter for memory, only pixels.
 - Most images need 512 or less, small props 256 or less. Roblox can show up to 4096, but that only pays off on huge surfaces seen up close.
 

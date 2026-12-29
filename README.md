@@ -30,9 +30,13 @@ A skill for Claude that raises the quality of everything players see in a game. 
 
 *Same model, same light. Left: plain colours. Right: textured with the two builder scripts. Rendered in Blender, not a screenshot from Roblox.*
 
+![A small pixel pet in front, behind it the same pet scaled up with huge pixels and a redrawn version with small pixels](assets/scaling-preview.jpg)
+
+*Why big versions need their own texture. Left: the small pet, just scaled 3 times. Right: redrawn, its pixels are as small as those of the pet in front. Rendered in Blender, not a screenshot from Roblox.*
+
 It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and change nothing:
 
-- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
+- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, models that were scaled up until their pixels got huge, scripts that do so, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
 - [`light_audit.luau`](scripts/light_audit.luau) finds weak light, wrong shadow colours and effects that are too strong in Studio.
 - [`render_audit.py`](scripts/render_audit.py) reads an Unreal, Unity, Godot or web project and lists the settings that hurt the picture.
@@ -58,6 +62,7 @@ And builder scripts:
 - [`mesh_finish.py`](scripts/mesh_finish.py) makes clean game copies in Blender: normals, pivot, simpler versions, collision.
 - [`godot_shot.gd`](scripts/godot_shot.gd) and [`web_shot.mjs`](scripts/web_shot.mjs) take screenshots of a running game from the command line.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
+- [`pixel_resize.py`](scripts/pixel_resize.py) prepares the texture for a bigger version of a pixel model, so its pixels stay as small as everywhere else.
 - [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.
 
 ## Install for Claude Code

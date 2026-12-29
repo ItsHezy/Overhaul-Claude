@@ -45,7 +45,7 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 ## 2. Work in this order
 
 1. **Look first.** Take a screenshot from the real player camera. Note the style, background brightness, main colours (hex), material names, stud or pixel size, and bevel size. New work must look like it came from the same game.
-2. **Write a short brief.** For each asset or effect: what the player should feel or recognise, the main shape, 3-5 colours, the size next to a character, and a budget.
+2. **Write a short brief.** For each asset or effect: what the player should feel or recognise, the main shape, 3-5 colours, the size next to a character, every other size it will appear in (growth stages, giant variants, bosses), and a budget.
 3. **Build big to small.** Main shape and timing first, detail last. A weak base does not get better with more detail. With many assets, finish one completely, check it, and use it as the standard for the rest.
 4. **Check with your eyes.** Capture it as listed in the reference file. Name the 3 weakest things you see, fix them, capture again.
 5. **Run the check script** (section 4) and fix or justify every finding.
@@ -56,6 +56,7 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 
 - Use the user's references and existing assets before inventing a look.
 - Never change global lighting, tone mapping, bloom, anti-aliasing or colour correction to rescue one asset unless the user asks. It changes everything else in the game. When you do change it, write down the old values first and show before and after.
+- **Never make a textured object bigger by scaling it.** Its texture has a fixed number of pixels, so they grow with it and it turns coarse or blurry next to everything else. This includes scripts: `ScaleTo`, size tweens, growing pets, giant variants. Make a proper version for each size (`pixel-3d-style.md` for pixels, `textures.md` section 2 for the rest). Only short pops up to 15% and differences within 10% are fine.
 - Never delete or overwrite work you did not make. Edit existing objects, or build next to them.
 - Assume many players are on phones: low particle counts, few large transparent layers, textures no bigger than needed.
 - Never invent asset IDs. Use the project's own assets or make new ones, and confirm that each one loads.
@@ -70,7 +71,7 @@ Each script has its settings at the top: read the file, adjust them, then run it
 
 | Script | Where | What it finds |
 |---|---|---|
-| `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures, patterns that repeat too often, needless image copies, expensive transparency |
+| `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, models that were scaled up so their texture looks coarse, scripts that scale models, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures, patterns that repeat too often, needless image copies, expensive transparency |
 | `scripts/light_audit.luau` | Studio, in Edit mode. Set `STYLE` | Weak light and shadow colours, bloom and grading that are too strong, missing sky or atmosphere, metal with nothing to mirror, too many or too bright lamps |
 | `scripts/render_audit.py` | On the folder of an Unreal, Unity, Godot or web project, `--style` | Picture settings that hurt: missing or wrong anti-aliasing, tone mapping, HDR, bounce light, exposure, motion blur, wrong import of normal and data maps, outdated calls |
 | `scripts/frame_check.py` | On screenshots from the game. `--compare` two, `--sequence` for pictures in a row, `--preview` for a sheet to look at | Burnt or black areas, flat or milky pictures, colour cast, stairs, softness, dangerous flashes, flicker |
@@ -93,4 +94,5 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 | `scripts/mesh_finish.py` | Blender, on selected models | Clean game copy: weighted normals, pivot, triangles, simpler versions with the distance from which they look the same, collision body |
 | `scripts/pbr_maps.py make`, `pack` | Any Python with numpy and Pillow | Normal, occlusion, edge and cavity maps from a height map. Packed maps the way each engine wants them |
 | `scripts/godot_shot.gd`, `scripts/web_shot.mjs` | Godot 4 or Node with Chrome, from the command line | Screenshots of the running game without clicking, in Godot also single views and draw calls |
+| `scripts/pixel_resize.py` | Any Python with numpy and Pillow, `--was 6 --studs 12` | The base layer of a pixel texture for a bigger version of a model: more pixels of the same size, same palette. Has to be redrawn afterwards |
 | `scripts/bake_textures.py` | Blender | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |

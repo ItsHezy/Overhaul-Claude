@@ -127,6 +127,7 @@ For eggs, crates, wheels, catches and upgrades. The result is decided on the ser
 - **Float:** two slow waves with different lengths (for example 1.7 s and 2.9 s) for height and tilt, so it never looks like a loop.
 - **Four legs:** diagonal pairs when trotting, front and back pairs when galloping, the spine bends along.
 - Pets follow with a delay and a small spring, turn before they move, and look at the player when they stop. In a group, give each a different start time.
+- **Growing up:** the stages are separate finished models, never one model that a script makes bigger, because its texture would get coarse or blurry (`pixel-3d-style.md`, `textures.md` section 2). Shake 0.3 s, swell to 110-115%, flash or poof over the swap, the next stage pops out at 110% and settles. Bigger stages move slower and heavier: step time grows with the square root of the size, so 4 times as tall means twice as slow.
 - Custom rigs: `joints = { Tail = { 0, 25, 0 } }` in the pose table. With bones, animate in Blender (section 11).
 
 ## 9. Objects
