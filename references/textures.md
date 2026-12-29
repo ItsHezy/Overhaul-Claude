@@ -2,7 +2,7 @@
 
 Work like a senior texture artist for stylized games. One flat colour, random noise, a photo stuck on a mesh and an obvious repeat are failures.
 
-This file covers surfaces of parts, meshes and terrain. Particle images: `vfx.md`. Interface images: `hud.md`. In pixel style, `pixel-3d-style.md` replaces sections 2 to 5. In stud style, the stud material from `stud-style.md` covers the big faces and this file covers the rest: signs, faces, marks, smooth hero parts.
+This file covers how to paint, model, bake and import images for parts, meshes and terrain. Physical values, packing and special surfaces such as glass and water: `materials.md`. Particle images: `vfx.md`. Interface images: `hud.md`. In pixel style, `pixel-3d-style.md` replaces sections 2 to 5. In stud style, the stud material from `stud-style.md` covers the big faces and this file covers the rest: signs, faces, marks, smooth hero parts.
 
 Contents: 1 Choose the method, 2 Size and sharpness, 3 Paint the colour map, 4 Material recipes, 5 The other maps, 6 Repeating textures, 7 UVs, 8 Bake in Blender, 9 Transparency, 10 Colour variants, 11 AI generators, 12 Into Roblox, 13 Check
 

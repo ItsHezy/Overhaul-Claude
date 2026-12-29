@@ -8,12 +8,19 @@ A skill for Claude that raises the quality of everything players see in a game. 
 | [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
 | [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
+| [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes |
+| [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, glass, water, large floors |
+| [Light and picture](references/rendering.md) | Global illumination, reflections, shadows, fog, exposure, tone mapping, post-processing, anti-aliasing, quality levels |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
-| [Maps and places](references/maps.md) | First view, landmarks, paths, depth, decoration and performance |
+| [Maps and places](references/maps.md) | Grey blocks, first view, paths, terrain, plants, decoration, areas, borders and performance |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
 | [Other engines](references/engines.md) | Sizes, lenses, tools and settings for Unreal, Unity, Godot and the web |
 | [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
+
+![The same courtyard twice: flat grey light on the left, warm sun, bounce light and shadows on the right](assets/rendering-preview.jpg)
+
+*Real pictures from Godot 4.8. Same models, textures and camera. Left: standard settings. Right: light and picture settings from the guide.*
 
 ![The three HUD looks: stud, pixel and 3D](assets/hud-preview.png)
 
@@ -23,11 +30,15 @@ A skill for Claude that raises the quality of everything players see in a game. 
 
 *Same model, same light. Left: plain colours. Right: textured with the two builder scripts. Rendered in Blender, not a screenshot from Roblox.*
 
-It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. Four of them check and change nothing:
+It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and change nothing:
 
 - [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
-- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
+- [`light_audit.luau`](scripts/light_audit.luau) finds weak light, wrong shadow colours and effects that are too strong in Studio.
+- [`render_audit.py`](scripts/render_audit.py) reads an Unreal, Unity, Godot or web project and lists the settings that hurt the picture.
+- [`frame_check.py`](scripts/frame_check.py) finds burnt or flat areas, stairs, softness, flicker and dangerous flashes in screenshots.
+- [`pbr_maps.py`](scripts/pbr_maps.py) checks PBR sets. It can also make normal and occlusion maps from a height map and pack them for each engine.
+- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, bent light, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
 - [`texture_check.py`](scripts/texture_check.py) finds seams, noise, wrong normal maps, wasted size and dark rims in image files. It needs Python with numpy and Pillow, or it runs inside Blender.
 
 ![Film strips of a run and a punch, below them an impact, a slash and a rare pull](assets/motion-preview.jpg)
@@ -44,6 +55,8 @@ And builder scripts:
 - [`cutscene.luau`](scripts/cutscene.luau) turns a shot list in plain words into a scene, finds jump cuts, crossed lines and blocked cameras, and always gives the camera back.
 - [`vfx_kit.luau`](scripts/vfx_kit.luau) builds layered effects and plays them on a timeline with freeze, flash, shake and zoom.
 - [`vfx_textures.py`](scripts/vfx_textures.py) draws particle textures and flipbooks in a painted, hard-edged or pixel look.
+- [`mesh_finish.py`](scripts/mesh_finish.py) makes clean game copies in Blender: normals, pivot, simpler versions, collision.
+- [`godot_shot.gd`](scripts/godot_shot.gd) and [`web_shot.mjs`](scripts/web_shot.mjs) take screenshots of a running game from the command line.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
 - [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.
 
@@ -61,7 +74,7 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, textures, maps or anything else visual. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, materials, light, maps or anything else visual. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 

@@ -85,6 +85,7 @@ Every move has a reason: something moves, somebody notices something, we get to 
 - Clear away what disturbs the picture: other players, signs, floating names, damage numbers.
 
 ## 7. Light and finish
+The light of the whole game: `rendering.md`.
 - Three lamps are enough: a warm main light from the side, a weak filling, a cool light from behind that draws an edge around the figure. The light from behind makes the biggest difference.
 - Background blur on close and medium shots, gentle. The scene has to work without it, because weak devices leave it out.
 - One mood per scene. Change light and colour only for this player and set it back afterwards.

@@ -1,5 +1,7 @@
 # Blender models
 
+Shading, simpler versions, collision and kits: `meshes.md`.
+
 Use Blender. Work like a senior stylized game prop and creature artist. A few primitives stuck together is a failure, even if it is recognisable.
 
 ## Plan

@@ -193,6 +193,34 @@ def check_pixels(obj, bm, uv, notes):
             notes.append(f"{soft} half-transparent pixels")
 
 
+def check_shading(mesh, notes):
+    """Bent light on flat faces, needle triangles and more detail than anybody can see."""
+    total = sum(p.area for p in mesh.polygons) or 1
+    corners = mesh.corner_normals
+    bent = 0.0
+    for p in mesh.polygons:
+        if p.use_smooth and p.area > 0.01 * total and len(p.vertices) > 2:
+            if max(p.normal.angle(corners[i].vector, 0) for i in p.loop_indices) > math.radians(12):
+                bent += p.area
+    if bent > 0.05 * total and len(mesh.polygons) < 3000:
+        notes.append(f"light bends across {100 * bent / total:.0f}% of the surface although the faces are flat: mark sharp edges "
+                     "or weight the normals by face size (mesh_finish.py does both). Fine for round shapes")
+    mesh.calc_loop_triangles()
+    size = max(max(v.co[i] for v in mesh.vertices) - min(v.co[i] for v in mesh.vertices) for i in range(3))
+    needles = tiny = 0
+    for t in mesh.loop_triangles:
+        a, b, c = (mesh.vertices[i].co for i in t.vertices)
+        longest = max((a - b).length, (b - c).length, (c - a).length)
+        if longest > 0.05 * size and t.area < 0.02 * longest * longest:
+            needles += 1
+        tiny += longest < 0.012 * size
+    count = len(mesh.loop_triangles)
+    if needles > max(4, 0.15 * count):
+        notes.append(f"{needles} long needle triangles, they flicker in the light and cost more than round ones")
+    if tiny > 0.5 * count and count > 2000:
+        notes.append(f"{100 * tiny / count:.0f}% of the triangles are smaller than 1% of the model, put that detail into a normal map")
+
+
 def check(obj, depsgraph):
     notes = []
     check_transform(obj, notes)
@@ -200,6 +228,8 @@ def check(obj, depsgraph):
     mesh = evaluated.to_mesh()
     bm = bmesh.new()
     try:
+        if mesh.polygons:
+            check_shading(mesh, notes)
         bm.from_mesh(mesh)
         bm.transform(obj.matrix_world)
         if obj.matrix_world.determinant() < 0:

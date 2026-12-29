@@ -1,6 +1,6 @@
 ---
 name: overhaul
-description: Raises the visual quality of games in any engine - Roblox, Unreal, Unity, Godot, three.js and other web games - for VFX and particles, animations, cutscenes, 3D models made in Blender, textures and materials, maps, buildings, props, pets, characters, HUD and menus, in stud style, 3D pixel or voxel style, or smooth stylized 3D. Use it whenever a task makes or changes something players will see, such as an effect, aura, explosion, walk cycle, attack, egg or crate opening, rare pull, boss intro, camera flight, mesh, pattern, PBR map, decal, map, shop, skin, icon, button or HUD, or when the user says something looks bad, cheap, flat, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "mach bessere Effekte", "Animation", "Cutscene", "krasser Pull", "3D-Modell", "Texturen", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes with no visual part, or normal websites.
+description: Raises the visual quality of games in any engine - Roblox, Unreal, Unity, Godot, three.js, web - for VFX, animation, cutscenes, 3D models and meshes, PBR materials and textures, lighting, global illumination, post-processing, anti-aliasing, maps, characters, HUD and menus, in stud, 3D pixel or voxel, or smooth stylized style. Use it whenever a task makes or changes something players will see, such as an effect, aura, walk cycle, attack, egg or crate opening, rare pull, boss intro, mesh, LOD, normal map, shader, light, bloom, shadow, terrain, shop, pet, icon, button or HUD, or when the user says something looks bad, cheap, flat, blurry, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "bessere Effekte", "Animation", "Cutscene", "krasser Pull", "3D-Modell", "Texturen", "Beleuchtung", "Grafik verbessern", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes with no visual part, or normal websites.
 ---
 
 # Overhaul: visual quality for games
@@ -30,9 +30,12 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
 | Anything that moves: characters, pets, doors, attacks, hits, openings, rare pulls, camera | `references/animation.md` |
 | Scenes that take over the camera: intros, boss entrances, fly-throughs, dialogue, endings | `references/cutscenes.md` |
-| Any mesh, prop, building, pet or character made in Blender | `references/blender-models.md` |
-| Textures, materials, surfaces, signs, decals, UVs, baking, seamless patterns, colour variants | `references/textures.md` |
-| A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
+| Any mesh, prop, building, pet or character made in Blender: how it should look | `references/blender-models.md` |
+| The mesh behind it: shading, bevels and normals, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes | `references/meshes.md` |
+| Painting and baking textures, signs, decals, UVs, seamless patterns, colour variants | `references/textures.md` |
+| PBR materials: colour, roughness and metal values, all maps, packing, glass, water, large floors, material library | `references/materials.md` |
+| Light, sky, global illumination, reflections, shadows, fog, exposure, tone mapping, bloom, post-processing, anti-aliasing, quality levels | `references/rendering.md` |
+| A map, area, plot, lobby, terrain, plants or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
 A new model usually needs both the model and the texture file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
@@ -52,7 +55,7 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 ## 3. Rules that always apply
 
 - Use the user's references and existing assets before inventing a look.
-- Never change global lighting, bloom or colour correction to rescue one asset unless the user asks. It changes everything else in the game.
+- Never change global lighting, tone mapping, bloom, anti-aliasing or colour correction to rescue one asset unless the user asks. It changes everything else in the game. When you do change it, write down the old values first and show before and after.
 - Never delete or overwrite work you did not make. Edit existing objects, or build next to them.
 - Assume many players are on phones: low particle counts, few large transparent layers, textures no bigger than needed.
 - Never invent asset IDs. Use the project's own assets or make new ones, and confirm that each one loads.
@@ -61,16 +64,20 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 
 ## 4. Scripts
 
-Each script has its settings at the top: read the file, adjust them, then run its content. The `.luau` scripts are for Roblox. The Python scripts work for every engine: set `ENGINE`, or `--engine` for `texture_check.py`.
+Each script has its settings at the top: read the file, adjust them, then run its content. The `.luau` scripts are for Roblox. The Python scripts work for every engine: set `ENGINE` in the Blender ones, `--engine` in the others.
 
 **Checks.** They only read and change nothing.
 
 | Script | Where | What it finds |
 |---|---|---|
 | `scripts/roblox_audit.luau` | Studio, in Edit mode. Set `STYLE`, and add the folder with your effect templates to `ROOTS` | Mixed stud sizes, big plain surfaces, stretched meshes, lost import colours, loose parts, too many colours, weak particle settings, blurry pixel textures, patterns that repeat too often, needless image copies, expensive transparency |
+| `scripts/light_audit.luau` | Studio, in Edit mode. Set `STYLE` | Weak light and shadow colours, bloom and grading that are too strong, missing sky or atmosphere, metal with nothing to mirror, too many or too bright lamps |
+| `scripts/render_audit.py` | On the folder of an Unreal, Unity, Godot or web project, `--style` | Picture settings that hurt: missing or wrong anti-aliasing, tone mapping, HDR, bounce light, exposure, motion blur, wrong import of normal and data maps, outdated calls |
+| `scripts/frame_check.py` | On screenshots from the game. `--compare` two, `--sequence` for pictures in a row, `--preview` for a sheet to look at | Burnt or black areas, flat or milky pictures, colour cast, stairs, softness, dangerous flashes, flicker |
 | `scripts/hud_audit.luau` | Studio, on the client during a playtest, with a phone in the device emulator. Set `STYLE` | Mixed fonts, outlines and tile sizes, buttons too small to tap or under the thumbs, tiny or cut text, missing safe area, blurry pixel images |
-| `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, unapplied scale, materials, UVs, sharpness per stud, texture wasted on hidden faces, uneven or stretched pixels |
+| `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, light that bends on flat faces, needle triangles, unapplied scale, materials, UVs, sharpness per stud, texture wasted on hidden faces, uneven or stretched pixels |
 | `scripts/texture_check.py` | On image files, before the upload. `--studs` or `--metres` for sharpness, `--tile` for repeating ones, `--particle` for effects and icons, `--preview` for a picture to look at | Seams, spots that stand out, noise, flat or burnt colours, wrong normal map direction, wasted size, dark rims around transparency |
+| `scripts/pbr_maps.py check` | On a folder with material sets (`Name_Color`, `Name_Roughness` ...) | Colours outside the physical range, half metals, dark metal, equal roughness, double occlusion |
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.
 
@@ -83,4 +90,7 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 | `scripts/cutscene.luau` | Studio, as a ModuleScript | Scenes from a shot list in plain words: framing, lens, camera moves, text, skipping, clean return. Stills for screenshots and a check in Edit mode |
 | `scripts/vfx_textures.py` | Any Python with numpy and Pillow | Particle textures and flipbooks: painted, hard-edged or pixel |
 | `scripts/stylized_materials.py` | Blender | Starter materials: wood, stone, metal, plaster, cloth |
+| `scripts/mesh_finish.py` | Blender, on selected models | Clean game copy: weighted normals, pivot, triangles, simpler versions with the distance from which they look the same, collision body |
+| `scripts/pbr_maps.py make`, `pack` | Any Python with numpy and Pillow | Normal, occlusion, edge and cavity maps from a height map. Packed maps the way each engine wants them |
+| `scripts/godot_shot.gd`, `scripts/web_shot.mjs` | Godot 4 or Node with Chrome, from the command line | Screenshots of the running game without clicking, in Godot also single views and draw calls |
 | `scripts/bake_textures.py` | Blender | Finished image maps from a model's materials, or a seamless pattern from modelled stones, planks or tiles |
