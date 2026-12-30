@@ -1,5 +1,7 @@
 # Blender models
 
+**How to work in Blender** (one build file, numbers, one picture per round, ready-made functions for soft bodies, faces and lofts): `blender-workflow.md`. Read it first, it saves most of the calls.
+
 Shading, simpler versions, collision and kits: `meshes.md`. Vehicles, weapons, machines and furniture: also `hard-surface.md`.
 
 Use Blender. Work like a senior stylized game prop and creature artist. A few primitives stuck together is a failure, even if it is recognisable.
@@ -48,10 +50,10 @@ The importer often changes things on the way in. Check each of these every time:
 5. **Direction.** Check with an asymmetric feature which side is the front.
 
 ## Work safely
-Name every object clearly. Edit existing objects instead of rebuilding everything. Never clear the scene or delete objects you didn't make. Save a version before big changes.
+Name every object clearly. Edit existing objects instead of rebuilding everything. Never clear the scene or delete objects you didn't make. Save a version before big changes (`K.save()`).
 
 ## Check
-- After each stage, render front, side, back, top and 3/4, once in plain grey and once textured, plus a small image at gameplay distance.
+- After each stage `report()` and one `look()` from `scripts/blender_kit.py`: four views in one picture, in colour and grey. Before the export once more with top, back and `game30` for the real distance.
 - Compare with the reference side by side and fix the biggest differences first.
 - Run `scripts/blender_check.py` before exporting.
 - After the import, take a screenshot in Studio next to a player character in the real lighting. Check size, textures, shading and collision.

@@ -31,6 +31,7 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | Anything that moves: characters, pets, doors, attacks, hits, openings, rare pulls, camera | `references/animation.md` |
 | Moving layouts: screen transitions, headlines, counters, title cards, logo stings, trailers | `references/motion-design.md` |
 | Scenes that take over the camera: intros, boss entrances, fly-throughs, dialogue, endings | `references/cutscenes.md` |
+| **Anything built in Blender: how to work there.** Connection, build file, checks, cost, errors. Read before the first call | `references/blender-workflow.md` |
 | Any mesh, prop, building, pet or character made in Blender: how it should look | `references/blender-models.md` |
 | Machines, vehicles, weapons, tech, furniture: cuts, bevels, panel lines, details, relief from height maps | `references/hard-surface.md` |
 | The mesh behind it: shading, bevels and normals, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes | `references/meshes.md` |
@@ -42,7 +43,7 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-A new model usually needs both the model and the texture file, a landscape the map and the nature file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model in Blender needs the workflow and the model file, and for more than plain colours the texture file, a landscape the map and the nature file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. In Roblox, studs run through `MaterialVariant`, and the sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -98,6 +99,7 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 | `scripts/waves.py`, `scripts/waves.luau` | Python for all other engines, Studio as a ModuleScript | Water with rolling waves, and the height of the water at any place for boats |
 | `scripts/volume_flipbook.py` | Any Python with numpy and Pillow | Smoke, steam, explosions and clouds rendered from real volumes, also as six-way light maps |
 | `scripts/shadow_calc.py` | Any Python | Shadow distance, cascade splits and bias for the engine, and how sharp the result is |
+| `scripts/blender_kit.py` | Blender, live or in background | The base for every model: soft bodies, lofts, turned shapes, tubes, tufts, faces that sit on the surface, reports in numbers, one picture with four views, comparison with a reference, palette texture, export |
 | `scripts/hard_surface.py` | Blender | Cuts, wide and fine bevels, panel lines, vents, bolts, relief from a height map |
 | `scripts/vfx_textures.py` | Any Python with numpy and Pillow | Particle textures and flipbooks: painted, hard-edged or pixel |
 | `scripts/stylized_materials.py` | Blender | Starter materials: wood, stone, metal, plaster, cloth |

@@ -8,6 +8,7 @@ A skill for Claude that raises the quality of everything players see in a game. 
 | [Motion design](references/motion-design.md) | Springs, order, transitions, moving headlines, counters, logo stings, trailers |
 | [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
+| [Working in Blender](references/blender-workflow.md) | How Claude builds with few calls: one build file, numbers first, one picture per round, when to stop, common errors |
 | [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
 | [Hard surface](references/hard-surface.md) | Machines, vehicles and tech: shapes, bevels, panel lines, details, displacement |
 | [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes |
@@ -21,6 +22,10 @@ A skill for Claude that raises the quality of everything players see in a game. 
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
 | [Other engines](references/engines.md) | Sizes, lenses, tools and settings for Unreal, Unity, Godot and the web |
 | [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
+
+![The same cat as stacked primitives, as a soft model from the kit, and the sheet with four views that Claude checks](assets/blender-preview.jpg)
+
+*Left: plain primitives. Middle: the same idea with `blender_kit.py`. Right: the picture Claude looks at once per round. Rendered in Blender.*
 
 ![An island with cliffs in steps, trees and blue waves](assets/nature-preview.jpg)
 
@@ -78,6 +83,7 @@ And builder scripts:
 - [`volume_flipbook.py`](scripts/volume_flipbook.py) renders smoke, steam, explosions and clouds as flipbooks.
 - [`motion.luau`](scripts/motion.luau) and [`spring.mjs`](scripts/spring.mjs) animate interfaces with springs, waves of cards, counters and moving headlines.
 - [`shadow_calc.py`](scripts/shadow_calc.py) finds shadow distance and cascade splits.
+- [`blender_kit.py`](scripts/blender_kit.py) is the base for models in Blender: soft bodies, faces, lofts, checks in numbers, one picture with four views, export.
 - [`hard_surface.py`](scripts/hard_surface.py) cuts, bevels and adds panel lines, vents and bolts in Blender.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
 - [`pixel_resize.py`](scripts/pixel_resize.py) prepares the texture for a bigger version of a pixel model, so its pixels stay as small as everywhere else.

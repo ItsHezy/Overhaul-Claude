@@ -193,6 +193,16 @@ def check_pixels(obj, bm, uv, notes):
             notes.append(f"{soft} half-transparent pixels")
 
 
+def is_round(mesh):
+    """No corner anywhere: balls and tubes are supposed to bend the light."""
+    normals = {}
+    for p in mesh.polygons:
+        for key in p.edge_keys:
+            normals.setdefault(key, []).append(p.normal)
+    corners = sum(1 for n in normals.values() if len(n) == 2 and n[0].angle(n[1], 0) > math.radians(63))
+    return corners < 0.06 * len(normals)
+
+
 def check_shading(mesh, notes):
     """Bent light on flat faces, needle triangles and more detail than anybody can see."""
     total = sum(p.area for p in mesh.polygons) or 1
@@ -202,7 +212,7 @@ def check_shading(mesh, notes):
         if p.use_smooth and p.area > 0.01 * total and len(p.vertices) > 2:
             if max(p.normal.angle(corners[i].vector, 0) for i in p.loop_indices) > math.radians(12):
                 bent += p.area
-    if bent > 0.05 * total and len(mesh.polygons) < 3000:
+    if bent > 0.05 * total and len(mesh.polygons) < 3000 and not is_round(mesh):
         notes.append(f"light bends across {100 * bent / total:.0f}% of the surface although the faces are flat: mark sharp edges "
                      "or weight the normals by face size (mesh_finish.py does both). Fine for round shapes")
     mesh.calc_loop_triangles()
@@ -255,12 +265,20 @@ def main():
     targets = selected or [o for o in bpy.context.scene.objects if o.type == "MESH"]
     depsgraph = bpy.context.evaluated_depsgraph_get()
     report = {o.name: check(o, depsgraph) for o in targets}
+    fine, shared = [], {}
     for name, info in report.items():
-        print(f"{name}: {info['triangles']} triangles, size {info['size']}")
-        if all(n.startswith("info") for n in info["findings"]):
-            info["findings"].append("ok")
-        for note in info["findings"]:
-            print(f"  - {note}")
+        notes = info["findings"]
+        if all(n.startswith("info") for n in notes):
+            fine.append(f"{name} ({info['triangles']})")
+        for note in notes:  # the same finding on ten parts is printed once
+            shared.setdefault("".join(c for c in note if not c.isdigit()), []).append((name, note))
+    print(f"checked {len(report)} meshes, {sum(i['triangles'] for i in report.values())} triangles")
+    if fine:
+        print("ok: " + ", ".join(fine[:12]) + (f" and {len(fine) - 12} more" if len(fine) > 12 else ""))
+    for found in shared.values():
+        name, note = found[0]
+        size = " x ".join(f"{v:g}" for v in report[name]["size"])
+        print(f"- {name} ({report[name]['triangles']} triangles, {size}): {note}" + (f" | also {', '.join(n for n, _ in found[1:7])}" if len(found) > 1 else ""))
     return report
 
 
