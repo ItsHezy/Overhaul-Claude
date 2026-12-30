@@ -2,7 +2,7 @@
 
 Work like a lighting artist. The same models look like a school project or like a finished game, depending only on light, bounce light, exposure, colour handling and smoothing. Engine defaults are made to work everywhere, not to look good.
 
-Surfaces: `materials.md`. Light in a cutscene: section 7 in `cutscenes.md`. Interface: never affected by any of this, draw it after the effects.
+Surfaces: `materials.md`. Sky, haze, clouds: `air.md`. Light in a cutscene: section 7 in `cutscenes.md`. Interface: never affected by any of this, draw it after the effects.
 
 Contents: 1 Order of work, 2 Direct light, 3 Global illumination, 4 Reflections, 5 Shadows and occlusion, 6 Fog and air, 7 Exposure and tone mapping, 8 Post-processing, 9 Anti-aliasing, 10 Styles, 11 Quality levels, 12 Settings per engine, 13 Check
 
@@ -60,7 +60,13 @@ Light that bounces: the red wall tints the floor, the area under a roof is soft 
 - Metal, water and polished things show their surroundings. With nothing to show they turn black or plastic.
 - Every room and every distinct place gets its own reflection probe, placed at eye height in the middle, with the box fitted to the walls.
 - Screen-space reflections only know what is on the screen. Good for wet floors and water as an extra on top of probes.
-- Mirrors for the player are a separate camera. One at most.
+- **Real mirrors (planar reflections)** draw the scene a second time from below the surface: floor in a palace, calm lake, bathroom mirror. One in view at most.
+  - The camera is mirrored at the plane, and everything behind the plane is cut away. Without that cut, things below the floor appear in the mirror.
+  - Half the resolution is enough, a quarter for rough floors. Leave out small things, grass, particles and far shadows.
+  - Blur it by roughness, and mix it by angle: weak when you look down, strong when you look flat. A floor that mirrors everything equally looks like glass.
+  - Water bends it with its ripples. Real waves (`nature.md`) have no plane any more: use probes and screen-space reflections there.
+  - Roblox has no mirrors. Cheapest good fake for a fixed place: a copy of the room, flipped, below a floor with `Transparency` 0.15-0.3, without collisions and shadows, moving characters left out. A `ViewportFrame` on a `SurfaceGui` works for a small wall mirror, with cloned figures only.
+  - Unreal: the Planar Reflection actor is skipped while Lumen does the reflections, so make the floor smooth and use Lumen. Unity: HDRP Planar Reflection Probe, in URP a second camera with a mirrored matrix or the new screen-space reflections. Godot: no ready node, a `SubViewport` with a mirrored camera, or `ReflectionProbe` plus SSR. three.js: `Reflector` (WebGL), `reflector()` from TSL with `resolutionScale`, `Water` and `WaterMesh`.
 - A detailed sky or environment picture matters more than its resolution: a bright side, a dark side, a horizon.
 
 ## 5. Shadows and occlusion
@@ -68,10 +74,21 @@ Light that bounces: the red wall tints the floor, the area under a roof is soft 
 - Limit the shadow distance: 40-80 m in most games. The same resolution spread over 300 m turns into blocks.
 - **Floating objects:** contact shadows, a little occlusion, or a soft dark decal below. Every object touches the ground visibly.
 - Stripes on lit surfaces: raise the bias a little. Shadow detached from the object: lower it.
+- **Cascades** share the distance out over 2-4 shadow maps, the near one fine, the far ones coarse. `python scripts/shadow_calc.py --distance 60 --engine unity` finds the best split for your distance and prints the values for the engine.
+  - What counts: how many screen pixels one shadow pixel covers. 1-3 looks sharp, above 6 you see steps and crawling edges. Double the distance and it gets twice as coarse everywhere.
+  - Unity and Godot cut **one** map into tiles. 2048 with four cascades is 1024 each, so 4096 is no luxury there.
+  - First make the distance shorter, then add a cascade, then enlarge the map. Phones: one or two cascades, 25-40 m.
+  - Visible border between two cascades: switch on blending (costs a little) and use the same softness.
+  - **Crawling edges** while the camera moves: the shadow map has to move in whole shadow pixels and keep its size when the camera turns. Engines do that by themselves as long as the distance and the sun do not change every frame. Move the sun in small steps.
+  - Fade the shadow out over the last 10-20% of the distance. Beyond it, baked occlusion and dark spots under trees and houses carry on.
+  - Normal bias about 1-2 shadow pixels. Thin walls that let light through get thickness or a hidden shadow box.
+  - Unreal has Virtual Shadow Maps instead: no splits to set, but every moving or swaying thing costs. Keep wind out of the shadows of far trees. Roblox shows no cascade settings: `CastShadow` off for small and far decoration, `ShadowSoftness`, a sun that is not too flat, no single parts of several hundred studs.
 - Occlusion radius about a tenth to a quarter of a character's height, strength so that you miss it when it is off but do not see it when it is on. Dark outlines around everything are too much.
 - It affects ambient light only. If sunny places get dirty, it is applied wrongly.
 
 ## 6. Fog and air
+`air.md` covers sky, times of day, haze, clouds and smoke in full. The short version:
+
 - Distance fog in the colour of the horizon separates foreground, middle and background. It starts behind the playable area.
 - Slightly bluer and brighter with distance. The silhouette of the landmark stays readable.
 - Volumetric light for one place: a window, a forest, a treasure room. Everywhere it costs a lot and turns milky.
@@ -115,6 +132,14 @@ Less than you think. Switch each effect off and on: if nobody would miss it, lea
 The order is usually handled by the engine: occlusion and bounce light, fog, depth of field, motion blur, bloom, tone mapping, grading, smoothing, sharpening, interface.
 
 Players can switch off: camera shake, motion blur, flashes, bloom strength.
+
+**Motion blur** in detail:
+- It helps at 30 frames per second and for fast vehicles. At 60 and more, leave it away or at a quarter of the frame, at 120 off.
+- Length = speed on the screen x shutter: 180 degrees is half the way between two frames. Never longer than 3-5% of the screen width, 8-16 samples.
+- By object is good (wheels, swords, passing cars), for the whole picture while the player turns the camera it makes people sick. Off at cuts, teleports, and for the player's own hands and vehicle.
+- **Stylized games draw it instead:** smear frames (the arm is stretched for 1-2 frames), trails, speed lines at the edge, 2-3 fading copies behind a dash, stretched particles. This also works on phones and in pixel style.
+- Wheels, propellers, saw blades: above about 8 turns per second swap to a blurred disc texture, or they seem to stand still or run backwards.
+- Roblox and Godot (4.8) have none built in. Roblox: `BlurEffect` up to size 6 for 0.1-0.2 s on a dash, plus trails. three.js: `motionBlur` from the TSL display folder with the velocity of the scene pass. Unity URP: Motion Blur override, camera only or with objects. Unreal: on by default, amount 0.5, set it on purpose.
 
 ## 9. Anti-aliasing
 Compared in the same scene: without smoothing 1481 stair steps, with MSAA 4x 85, with FXAA, SMAA or TAA below 20. The price is sharpness: MSAA keeps 91%, SMAA 87%, FXAA 80%, TAA 75% of the finest detail in a still picture, TAA less in motion.

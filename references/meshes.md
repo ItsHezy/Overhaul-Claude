@@ -1,6 +1,6 @@
 # Meshes
 
-What a good shape looks like is in `blender-models.md`. This file is about the mesh behind it: how it catches light, how it runs, and how it fits together with others. A clean mesh with 800 triangles beats a dirty one with 20,000.
+What a good shape looks like is in `blender-models.md`, machines and other built things in `hard-surface.md`. This file is about the mesh behind it: how it catches light, how it runs, and how it fits together with others. A clean mesh with 800 triangles beats a dirty one with 20,000.
 
 Contents: 1 Where triangles belong, 2 Clean surface, 3 Normals and bevels, 4 Modular kits, 5 Simpler versions, 6 Many objects, 7 Collision, 8 Hidden data, 9 Things that bend, 10 Leaves and grass, 11 Meshes from generators and scans, 12 Export, 13 Check
 
@@ -99,7 +99,7 @@ For buildings, dungeons, streets, plots.
 - Grass normals point straight up like the ground below. Then meadow and ground have the same brightness.
 - Leaf clusters instead of single leaves, cut close to the shape to avoid empty transparent area.
 - Three brightness steps: inside dark, outside light, tips lightest, as vertex colour.
-- Wind: trunk hardly, branches a little, leaf tips most, with an offset per position. Strength in the vertex colour.
+- Wind: trunk hardly, branches a little, leaf tips most, with an offset per position. Strength in the vertex colour. Formula and numbers: `nature.md`, section 4.
 - Stylized: chunky solid shapes with few triangles are cheaper than cards and often look better.
 
 ## 11. Meshes from generators and scans

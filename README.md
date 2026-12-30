@@ -5,18 +5,26 @@ A skill for Claude that raises the quality of everything players see in a game. 
 | Part | What it covers |
 |---|---|
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
+| [Motion design](references/motion-design.md) | Springs, order, transitions, moving headlines, counters, logo stings, trailers |
 | [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
 | [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
+| [Hard surface](references/hard-surface.md) | Machines, vehicles and tech: shapes, bevels, panel lines, details, displacement |
 | [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes |
-| [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, glass, water, large floors |
-| [Light and picture](references/rendering.md) | Global illumination, reflections, shadows, fog, exposure, tone mapping, post-processing, anti-aliasing, quality levels |
+| [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, car paint, glass, large floors |
+| [Light and picture](references/rendering.md) | Global illumination, reflections, mirrors, cascaded shadows, exposure, tone mapping, motion blur, post-processing, anti-aliasing, quality levels |
+| [Sky and air](references/air.md) | Scattering, times of day, haze, shafts of light, clouds, smoke |
+| [Terrain, plants, water](references/nature.md) | Landscapes with erosion, instanced foliage, wind, Gerstner waves, floating things |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
 | [Maps and places](references/maps.md) | Grey blocks, first view, paths, terrain, plants, decoration, areas, borders and performance |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
 | [Other engines](references/engines.md) | Sizes, lenses, tools and settings for Unreal, Unity, Godot and the web |
 | [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
+
+![An island with cliffs in steps, trees and blue waves](assets/nature-preview.jpg)
+
+*Real picture from Godot 4.8. Land, plants and waves come from the scripts `terrain_gen.py` and `waves.py`.*
 
 ![The same courtyard twice: flat grey light on the left, warm sun, bounce light and shadows on the right](assets/rendering-preview.jpg)
 
@@ -33,6 +41,10 @@ A skill for Claude that raises the quality of everything players see in a game. 
 ![A small pixel pet in front, behind it the same pet scaled up with huge pixels and a redrawn version with small pixels](assets/scaling-preview.jpg)
 
 *Why big versions need their own texture. Left: the small pet, just scaled 3 times. Right: redrawn, its pixels are as small as those of the pet in front. Rendered in Blender, not a screenshot from Roblox.*
+
+![A machine as plain blocks and the same one with bevels, panel lines, vents and bolts, below it frames of smoke and an explosion](assets/craft-preview.jpg)
+
+*Top: the same machine before and after the hard surface tools. Bottom: frames from the smoke renderer. Made in Blender and Python, not screenshots from a game.*
 
 It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and change nothing:
 
@@ -61,6 +73,12 @@ And builder scripts:
 - [`vfx_textures.py`](scripts/vfx_textures.py) draws particle textures and flipbooks in a painted, hard-edged or pixel look.
 - [`mesh_finish.py`](scripts/mesh_finish.py) makes clean game copies in Blender: normals, pivot, simpler versions, collision.
 - [`godot_shot.gd`](scripts/godot_shot.gd) and [`web_shot.mjs`](scripts/web_shot.mjs) take screenshots of a running game from the command line.
+- [`terrain_gen.py`](scripts/terrain_gen.py) makes landscapes with erosion, paths, materials and plants for all five engines.
+- [`waves.py`](scripts/waves.py) and [`waves.luau`](scripts/waves.luau) make water that rolls like real waves and tell boats how high it is.
+- [`volume_flipbook.py`](scripts/volume_flipbook.py) renders smoke, steam, explosions and clouds as flipbooks.
+- [`motion.luau`](scripts/motion.luau) and [`spring.mjs`](scripts/spring.mjs) animate interfaces with springs, waves of cards, counters and moving headlines.
+- [`shadow_calc.py`](scripts/shadow_calc.py) finds shadow distance and cascade splits.
+- [`hard_surface.py`](scripts/hard_surface.py) cuts, bevels and adds panel lines, vents and bolts in Blender.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
 - [`pixel_resize.py`](scripts/pixel_resize.py) prepares the texture for a bigger version of a pixel model, so its pixels stay as small as everywhere else.
 - [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.

@@ -47,6 +47,8 @@ Only when the grey version is fun and easy to read, replace blocks by art, one a
 - The place where an object meets the ground is never bare: a base, a kerb, grass, stones or a darker strip.
 
 ## 6. Terrain
+Generated landscapes with erosion, paths and plants, and how they get into each engine: `nature.md`. These rules hold for all of them:
+
 - Shape large forms first: where is the valley, where the ridge, where does water run? Then medium steps and slopes, bumps last.
 - Real slopes are not even: steep at the top, flat at the foot, with rubble below cliffs. Paths cut into the hill and leave a bank.
 - Material follows the form: steep is rock, flat is grass, hollows are damp, much-used places are bare earth. Transitions by height, not as a soft brush (section 6 in `materials.md`).
@@ -82,6 +84,7 @@ Nature follows reasons, chance does not. Scatter by rules:
 - Dark is never empty: a lamp, a window or a glowing plant every 30-50 studs shows the way at night.
 
 ## 10. Water and edges
+- Waves, water colour and floating things: `nature.md`, sections 5 to 7.
 - Water needs a shore: a wet strip, foam, stones, reeds, and it gets darker towards the middle.
 - Borders have a reason: cliff, fence, sea, dense forest, houses, fog. No invisible wall in open country.
 - Beyond the border the world goes on in simple shapes, two layers deep, paler with distance.
@@ -99,7 +102,7 @@ Nature follows reasons, chance does not. Scatter by rules:
 
 | | Terrain | Scattering | Large worlds | Hiding |
 |---|---|---|---|---|
-| Roblox | Terrain with `MaterialVariant`, or meshes | Own script with a fixed random seed in Edit mode | `StreamingEnabled`, `ModelStreamingMode` for important models. Players see at least 500 studs | automatic |
+| Roblox | Terrain with `MaterialVariant`, or meshes. `terrain_gen.py` writes it | `plants.luau` from `terrain_gen.py`, or an own script with a fixed random seed in Edit mode | `StreamingEnabled`, `ModelStreamingMode` for important models. Players see at least 500 studs | automatic |
 | Unreal | Landscape. Mesh Terrain is experimental | **PCG** with rules for slope and distance, foliage paint for corrections | World Partition, HLOD | automatic, Nanite |
 | Unity | Terrain, or meshes | Terrain details, own script | Several scenes, loaded by distance | GPU Resident Drawer, baked occlusion |
 | Godot | Meshes, `GridMap`, terrain add-ons | `MultiMeshInstance3D` filled by a tool script | Scenes loaded in the background | `OccluderInstance3D`, `visibility_range` |

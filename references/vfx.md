@@ -45,6 +45,7 @@ Mix ParticleEmitters, Beams, Trails and animated meshes (rings, swirls, crescent
 ## Textures (the biggest quality factor)
 - Never use the default sparkle or smoke textures. Make custom ones in white or greyscale with clean alpha and tint them with `Color`. Transparent pixels hold the same colour as the shape, or a dark rim appears (`scripts/texture_check.py --bleed` repairs it).
 - Shapes are bold and look hand-painted, mixing hard and soft edges. No photo noise.
+- Smoke, steam, clouds and explosions with real light and depth: `scripts/volume_flipbook.py`, background in `air.md`, section 6.
 - Use flipbooks for smoke, splashes, fire and energy: 4x4 or 8x8 on a 1024x1024 sheet, padding between frames, `OneShot` mode for bursts. Framerate tops out at 30 fps, and `OneShot` ignores it and stretches the frames over the particle's lifetime.
 - Let shapes erode and break apart instead of only fading.
 - `FlipbookBlendFrames` is on by default and cross-fades the frames. Good for soft smoke, wrong for crisp cartoon or pixel frames: turn it off there.
@@ -60,6 +61,36 @@ Mix ParticleEmitters, Beams, Trails and animated meshes (rings, swirls, crescent
 - Additive light washes out on bright maps: keep `LightEmission` around 0-0.3 for the body and use high values only for the core. Give the body a darker, saturated edge so it reads against grass and sky.
 - `Sphere` and `Cylinder` emitter shapes need a part as parent, not an Attachment.
 - Flat ring of dust: `EmissionDirection = Front`, `SpreadAngle = (0, 360)`. Ring lying on the ground: `VelocityPerpendicular` with a tiny upward speed.
+
+## Particle systems in depth
+**Choose the kind of particle by its job.** Flat cards for smoke, glow and magic. Small meshes for debris, leaves, coins, ice. Ribbons for trails and lightning. Decals for what stays on the ground. A shader on a mesh for shields, slashes and tornados, because hundreds of particles never form a clean surface.
+
+**One effect is several emitters in a chain:** flash, sparks, smoke, embers. Each has one job and its own start. Sparks that leave a thin trail and die in a small puff on the ground (sub-emitters, collision events) tell more than twice as many sparks.
+
+| Job | Amount | Speed, brake | Life | Size |
+|---|---|---|---|---|
+| Hit sparks | 10-25 at once | 25-60 studs/s, brake 3-6, gravity | 0.15-0.4 s | thin, stretched along the flight |
+| Debris | 5-12 meshes | 15-35, full gravity, spin | 0.6-1.2 | three sizes |
+| Smoke puff | 4-10 | 6-15, brake 4-6, then rises | 1-2.5 | grows to 2-3 times |
+| Embers, dust | 5-15 per second | 1-3, swirls | 2-4 | tiny, blinking |
+| Magic, pickup | 12-30 | outwards, then curved to the player | 0.4-0.9 | shrinks at the end |
+| Rain | near the camera only | 60-90, straight | short | long thin streaks, splashes as a second emitter |
+
+- **Swirl** instead of straight flight: a noise that turns particles without pushing them together (curl noise), strength about the speed of the particles, size of the swirls about the size of the effect. Roblox has none: `WindAffectsDrag`, rotation, several emitters in different directions, or a flipbook that swirls inside.
+- **Curves:** appear in the first 5-10% of the life, change in the middle, fade in the last 30%. Sizes and brightness differ by at least a factor of two between particles.
+- **Sorting:** dark smoke first, light and glow on top. Glow is added to the picture and needs no sorting. Smoke that jumps in front of and behind itself needs fewer, bigger cards.
+- **Soft where it touches:** fade cards that cut into the ground (depth fade, soft particles). Roblox has no such switch: `ZOffset`, and lift the emitter by half a particle.
+- **Counting cost:** not particles but covered pixels. Ten smoke cards over half the screen cost more than a thousand sparks. Overdraw below 3-4 layers on average, 2 on phones.
+- **Distance:** half the amount from the middle distance on, only the main shape far away, nothing behind the camera. Fixed bounds, or effects disappear when their centre leaves the picture.
+- **Light from particles:** one short light for the whole effect, not one per spark.
+
+| Engine | Notes |
+|---|---|
+| Roblox | `ParticleEmitter` runs on the player's device, amount falls with the quality level. `ShapeInOut`, `ShapePartial`, `Squash` curve, `FlipbookStartRandom`, `TimeScale`, `VelocityInheritance` and `LocalTransparencyModifier` are often overlooked. Mesh debris: own parts from a pool, moved on the client. No collisions, no sub-emitters: calculate where it lands with one ray and fire the second effect there |
+| Unreal | Niagara. Lightweight emitters for many simple effects, GPU for thousands with collision against the depth, data channels when many small hits share one system. Effect type with limits per platform |
+| Unity | VFX Graph for thousands (needs compute shaders), Particle System for phones and for anything that talks to physics. Sub-emitters and Noise module are built in |
+| Godot | `GPUParticles3D` with `sub_emitter`, attractors, collision nodes, `turbulence_enabled`, trails. `Trail3D` for a moving object since 4.8. `amount_ratio` for quality levels, `fixed_fps` is 30 by default: 60 for fast sparks |
+| three.js | Instanced quads, moved in a TSL compute shader (WebGPU) or by formula from start value and time in the vertex shader. The second one needs no memory of the last frame and runs everywhere |
 
 ## Readability
 One clear focal point. Big, medium and small shapes, not everything the same size. Strongest contrast at the centre, quieter outside. It must read in greyscale and at real gameplay distance, and never hide the player or UI.

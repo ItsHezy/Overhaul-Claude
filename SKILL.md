@@ -1,6 +1,6 @@
 ---
 name: overhaul
-description: Raises the visual quality of games in any engine - Roblox, Unreal, Unity, Godot, three.js, web - for VFX, animation, cutscenes, 3D models and meshes, PBR materials and textures, lighting, global illumination, post-processing, anti-aliasing, maps, characters, HUD and menus, in stud, 3D pixel or voxel, or smooth stylized style. Use it whenever a task makes or changes something players will see, such as an effect, aura, walk cycle, attack, egg or crate opening, rare pull, boss intro, mesh, LOD, normal map, shader, light, bloom, shadow, terrain, shop, pet, icon, button or HUD, or when the user says something looks bad, cheap, flat, blurry, AI-made, stiff or not good enough, even if they never ask for quality. Also triggers on German requests such as "bessere Effekte", "Animation", "Cutscene", "krasser Pull", "3D-Modell", "Texturen", "Beleuchtung", "Grafik verbessern", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes with no visual part, or normal websites.
+description: Raises the visual quality of games in any engine - Roblox, Unreal, Unity, Godot, three.js, web - for VFX, particles, smoke, animation, motion design, cutscenes, 3D models, hard surface, PBR materials, car paint, textures, lighting, global illumination, reflections, shadows, sky, fog, clouds, post-processing, terrain, foliage, water, maps, characters, HUD and menus, in stud, 3D pixel or voxel, or smooth stylized style. Use it whenever a task makes or changes something players will see, such as an effect, walk cycle, attack, rare pull, boss intro, mesh, shader, light, landscape, shop, pet, vehicle, icon or HUD, or when the user says something looks bad, cheap, flat, blurry, AI-made or stiff, even if they never ask for quality. Also triggers on German requests such as "bessere Effekte", "Animation", "krasser Pull", "3D-Modell", "Beleuchtung", "Wasser", "Landschaft", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes with no visual part, or normal websites.
 ---
 
 # Overhaul: visual quality for games
@@ -29,16 +29,20 @@ If the user names no style, match the existing game. Ask only if there is no gam
 |---|---|
 | Particles, beams, trails, auras, impacts, transformations | `references/vfx.md` |
 | Anything that moves: characters, pets, doors, attacks, hits, openings, rare pulls, camera | `references/animation.md` |
+| Moving layouts: screen transitions, headlines, counters, title cards, logo stings, trailers | `references/motion-design.md` |
 | Scenes that take over the camera: intros, boss entrances, fly-throughs, dialogue, endings | `references/cutscenes.md` |
 | Any mesh, prop, building, pet or character made in Blender: how it should look | `references/blender-models.md` |
+| Machines, vehicles, weapons, tech, furniture: cuts, bevels, panel lines, details, relief from height maps | `references/hard-surface.md` |
 | The mesh behind it: shading, bevels and normals, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes | `references/meshes.md` |
 | Painting and baking textures, signs, decals, UVs, seamless patterns, colour variants | `references/textures.md` |
-| PBR materials: colour, roughness and metal values, all maps, packing, glass, water, large floors, material library | `references/materials.md` |
-| Light, sky, global illumination, reflections, shadows, fog, exposure, tone mapping, bloom, post-processing, anti-aliasing, quality levels | `references/rendering.md` |
-| A map, area, plot, lobby, terrain, plants or the placing of many objects | `references/maps.md` |
+| PBR materials: colour, roughness and metal values, all maps, packing, car paint and clear coat, glass, large floors, material library | `references/materials.md` |
+| Light, global illumination, reflections and mirrors, shadows and cascades, exposure, motion blur, tone mapping, bloom, post-processing, anti-aliasing, quality levels | `references/rendering.md` |
+| Sky, times of day, haze, shafts of light, clouds, smoke | `references/air.md` |
+| Landscapes from rules, forests and grass, wind, waves and water | `references/nature.md` |
+| A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
 
-A new model usually needs both the model and the texture file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model usually needs both the model and the texture file, a landscape the map and the nature file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. In Roblox, studs run through `MaterialVariant`, and the sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -89,6 +93,12 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 | `scripts/animation_tools.luau` | Studio, in Edit mode. Load once, then short calls | Character clips from poses in plain words, walk and run cycles without sliding feet, a film strip to look at, and a check for any `KeyframeSequence` |
 | `scripts/vfx_kit.luau` | Studio, as a ModuleScript | Layered effect templates (impact, slash, charge, reveal, land, pickup, aura) and a timeline with freeze, flash, shake, zoom |
 | `scripts/cutscene.luau` | Studio, as a ModuleScript | Scenes from a shot list in plain words: framing, lens, camera moves, text, skipping, clean return. Stills for screenshots and a check in Edit mode |
+| `scripts/motion.luau`, `scripts/spring.mjs` | Studio, as a ModuleScript. Web, or Node for numbers | Springs that can change their goal, waves of cards, counters, headlines by letter, timelines in beats |
+| `scripts/terrain_gen.py` | Any Python with numpy and Pillow, `--engine` | Landscapes with erosion, level places, paths, materials and plant families, ready to import, and a map to look at |
+| `scripts/waves.py`, `scripts/waves.luau` | Python for all other engines, Studio as a ModuleScript | Water with rolling waves, and the height of the water at any place for boats |
+| `scripts/volume_flipbook.py` | Any Python with numpy and Pillow | Smoke, steam, explosions and clouds rendered from real volumes, also as six-way light maps |
+| `scripts/shadow_calc.py` | Any Python | Shadow distance, cascade splits and bias for the engine, and how sharp the result is |
+| `scripts/hard_surface.py` | Blender | Cuts, wide and fine bevels, panel lines, vents, bolts, relief from a height map |
 | `scripts/vfx_textures.py` | Any Python with numpy and Pillow | Particle textures and flipbooks: painted, hard-edged or pixel |
 | `scripts/stylized_materials.py` | Blender | Starter materials: wood, stone, metal, plaster, cloth |
 | `scripts/mesh_finish.py` | Blender, on selected models | Clean game copy: weighted normals, pivot, triangles, simpler versions with the distance from which they look the same, collision body |

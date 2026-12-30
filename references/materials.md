@@ -58,7 +58,7 @@ The bright gold and copper values are measured. For a colourful look take more s
 | Roughness | linear | Blurs the reflection | it is the same everywhere, then use a number |
 | Metalness | linear | 0 or 1 | nothing or everything is metal |
 | Ambient occlusion | linear | Darkens ambient light in gaps | the engine calculates it and the object is small |
-| Height | linear, 16 bit | Real relief by parallax or displacement, clean transitions between two materials | seen from far away |
+| Height | linear, 16 bit | Real relief by parallax or displacement (`hard-surface.md`, section 7), clean transitions between two materials | seen from far away |
 | Emissive | sRGB | Own light. In HDR 2-10 times brighter than white, so that bloom catches it | |
 | Opacity | linear | Cut out or half transparent | |
 | Detail normal, detail colour | linear | Fine structure up close, repeats 5-20 times faster | nobody gets closer than 2 m |
@@ -84,7 +84,7 @@ Three grey maps fit into one image. It saves memory and texture lookups.
 
 | Surface | What sells it |
 |---|---|
-| **Clear coat** (car paint, varnish, candy) | A second smooth layer (roughness 0.05-0.1) above a rougher colour. Without such a slot: lower roughness and a clean environment reflection |
+| **Clear coat** (car paint, varnish, candy) | Two highlights at once: a small sharp one on the lacquer, a wide soft one on the colour below. Details under this table |
 | **Glass** | Reflection stronger at the edge than in the middle, slight tint, thickness visible at the rim. Fake it as opaque with a strong reflection where nobody looks through |
 | **Water** | Depth colour (clear at the shore, dark in the middle), two normal maps moving in different directions, foam where it touches something, reflection |
 | **Skin, wax, leaves, slime** | Light shines through: warm edge in the shadow, bright from behind. Subsurface or transmission, or a soft coloured rim |
@@ -94,6 +94,24 @@ Three grey maps fit into one image. It saves memory and texture lookups.
 | **Lava, magic, screens** | Emissive map with real gradients: hottest spot nearly white, then colour, then dark crust |
 
 Each special model costs extra. Use it for heroes, not for props.
+
+**Clear coat and car paint**
+
+| Paint | Colour layer | Lacquer | Extra |
+|---|---|---|---|
+| Solid | metal 0, roughness 0.4-0.5 | weight 1, roughness 0.02-0.05 | |
+| Metallic | metal 0.6-0.9, roughness 0.35-0.45, bright colour | same | Flakes: tiny normals, each spot tilted 10-20 degrees at random, only visible up close |
+| Candy | silver or gold, metal 1, roughness 0.3 | tinted in the strong colour | Darker and richer at the rim |
+| Pearl | light colour, roughness 0.4 | same | Second hue at a flat angle: thin film or a mix by view angle |
+| Matt | roughness 0.5-0.6 | none, or roughness 0.45 | |
+| Old | faded, roughness 0.6 | roughness 0.15-0.3, missing at edges and on the roof | |
+
+- **Paint shows its surroundings.** Without a bright sky, a dark ground and a clear horizon line in the reflection, even perfect values look like plastic. First the environment, then the paint.
+- The reflection bends along the body, so the mesh decides: even curves, weighted normals, no dents. Test with a striped environment.
+- Lacquer reflects 4% from the front and nearly everything at a flat angle. Very slight waves in its normal map (orange peel, strength 0.02-0.05) keep it from looking like a mirror.
+- Flakes shimmer in the distance: fade them out after a few metres. Panel gaps, rubber, chrome and black plastic next to it make the paint look like paint.
+- **Slots:** Unreal shading model Clear Coat, or a coat slab above the base in Substrate. Unity URP Complex Lit, HDRP Lit coat mask. Godot `clearcoat_enabled` (its `clearcoat_roughness` starts at 0.5, set 0.03). three.js `MeshPhysicalMaterial`: `clearcoat`, `clearcoatRoughness`, `clearcoatNormalMap`, `iridescence`. Blender Principled: Coat Weight, Roughness, IOR 1.5, Tint.
+- **Roblox:** `SurfaceAppearance` gets `CoatWeight`, `CoatRoughness`, `CoatColor`, `CoatFlattenNormal` and `CoatDarkening`. Since 11 December 2026 as Early Access: such places cannot be published yet, and it only shows on strong computers. Look up whether that has changed. Until then: metalness 0.3-0.6 and roughness 0.15-0.25 in the maps, `EnvironmentSpecularScale` 1, a sky with a clear horizon, and light stripes painted softly along the upper edges.
 
 ## 6. Large surfaces
 A floor of 50 m with a 2 m texture shows 25 repeats. Build it in layers:
