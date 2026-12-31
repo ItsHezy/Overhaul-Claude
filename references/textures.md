@@ -42,7 +42,7 @@ Add layers from big to small and stop when it reads. Every layer has a job:
 4. **Large soft patches** in the same colour family, about 8-15% lighter or darker, so big areas are not one tone.
 5. **Material pattern** (section 4): few, bold, deliberate shapes in three related tones.
 6. **Light edges** on outward corners, thin and slightly warm. This makes a shape readable from far away.
-7. **Wear where it would happen:** handles, corners, feet, below the bolts. Not spread evenly.
+7. **Wear where it would happen:** handles, corners, feet, below the bolts. 3-6 places with a reason, the rest whole. The same light line on every edge is the clearest sign of a machine at work. The table of places is in `realistic-renders.md`, section 5.
 8. **One focal point** with the strongest contrast and the richest colour.
 
 - Keep about 70% calm. The contrast between big areas is stronger than the contrast inside them.

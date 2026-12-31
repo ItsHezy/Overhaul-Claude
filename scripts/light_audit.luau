@@ -65,6 +65,11 @@ end
 for name, n in pairs(count) do if n > 1 then note("%d active %s at once, they add up or only one counts", n, name) end end
 if atmosphere then
 	fact("Atmosphere: density %s, haze %s, glare %s", tostring(round(atmosphere.Density)), tostring(round(atmosphere.Haze)), tostring(round(atmosphere.Glare)))
+	if atmosphere.Glare > 0 and atmosphere.Haze <= 0 then note("Atmosphere.Glare is %s but does nothing: it needs Haze above 0", tostring(round(atmosphere.Glare))) end
+	if (atmosphere.Haze <= 0 or atmosphere.Glare <= 0) and bright(atmosphere.Decay) < 0.95 and atmosphere.Decay ~= atmosphere.Color and atmosphere.Haze + atmosphere.Glare > 0 then
+		note("Atmosphere.Decay has a colour but does nothing: it needs Haze and Glare above 0")
+	end
+	if Lighting.FogEnd < 10000 then note("FogEnd is set, but an Atmosphere is there, so the old fog has no effect. Density and StartDistance do that now") end
 	if atmosphere.Density > 0.45 then note("atmosphere density %s swallows the background", tostring(round(atmosphere.Density))) end
 else
 	note("no Atmosphere: far things are as strong as close ones. Density 0.2-0.35, colour of the horizon")

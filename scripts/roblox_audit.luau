@@ -82,6 +82,7 @@ local DEFAULT_GREY = "a3a2a5"
 local used, colours, tiling, parts, sharp = {}, {}, {}, 0, 0
 local plain, stretched, grey, loose = bucket(), bucket(), bucket(), bucket()
 local blurry, textureId, variantUse = bucket(), bucket(), bucket()
+local copies, heavyHull = {}, {} -- size of the original mesh -> its IDs. Same size, other ID: imported again instead of copied
 
 for _, d in ipairs(all) do
 	if d:IsA("Decal") or d:IsA("SurfaceAppearance") then -- a Texture is also a Decal
@@ -98,6 +99,17 @@ for _, d in ipairs(all) do
 			add(variantUse, d)
 			tally(used, ("%s (StudsPerTile %s)"):format(variant, tostring(tile[variant] or "?")))
 			if isMesh and isStretched(d) then add(stretched, d) end
+		end
+		if isMesh and (read(d, "MeshId") or "") ~= "" then
+			local m = d.MeshSize
+			local key = ("%.3f %.3f %.3f"):format(m.X, m.Y, m.Z)
+			local c = copies[key] or { ids = {}, kinds = 0, parts = 0, name = d.Name }
+			copies[key] = c
+			c.parts += 1
+			if not c.ids[d.MeshId] then c.ids[d.MeshId] = true c.kinds += 1 end
+			if read(d, "CollisionFidelity") == Enum.CollisionFidelity.PreciseConvexDecomposition and read(d, "CanCollide") then
+				tally(heavyHull, d.Name)
+			end
 		end
 		if not dressed then
 			local hex = d.Color:ToHex()
@@ -121,6 +133,22 @@ end
 report("big plain surfaces without studs or texture", plain)
 report("default grey meshes (colour lost on import?)", grey)
 report("not anchored and not attached, will fall in the playtest", loose)
+do
+	local twins = {}
+	for _, c in pairs(copies) do
+		if c.kinds >= 3 then twins[("%s: %d parts, %d different MeshIds"):format(c.name, c.parts, c.kinds)] = c.kinds end
+	end
+	if next(twins) then
+		say("- meshes of exactly the same size with different IDs. Probably imported again and again, so they are not drawn together. Import once, then duplicate:")
+		ranked(twins, 8)
+	end
+	local precise = 0
+	for _, n in pairs(heavyHull) do precise += n end
+	if precise > 20 then
+		say(("- %d meshes with PreciseConvexDecomposition, the most expensive collision. Box or Hull for props, most used:"):format(precise))
+		ranked(heavyHull, 5)
+	end
+end
 say("- colours of untextured parts, most used first:")
 local n = ranked(colours, 12)
 say(("- different colours: %d%s"):format(n, n > MAX_COLOURS and "  <- palette is drifting" or ""))

@@ -6,6 +6,7 @@ Run the file once in Blender, or in background with a script that imports it, th
     panel_line(body, at=(0, 0, 1.2), axis="Z")      a groove all the way round, follows every bend of the body
     vent(body, at=(0, -1, 1), facing="-Y", size=(0.8, 0.4), slats=5)
     bolts(body, [(x, y, z), ...], facing="-Y", size=0.05)
+    greebles(body, at=(0, -1, 1), facing="-Y", size=(1.2, 0.6), triangles=900)     small technical parts for one recess
     soften(body, 0.05)                              wide bevels on the big shape. Before panel lines and vents
     finish(body)                                    small bevels on all cuts, and normals. Last step before UVs
     relief(plane, "bricks_Height.png", 0.08, triangles=4000)     real geometry from a height map, for engines without displacement
@@ -16,10 +17,11 @@ Wide bevels come before the small cuts, because the shortest edge in the mesh li
 Cutters are deleted after use, set KEEP_CUTTERS to look at them. Work on a copy if the original matters.
 """
 import math
+import random
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, geometry
 
 KEEP_CUTTERS = False
 AXES = {"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1), "-X": (-1, 0, 0), "-Y": (0, -1, 0), "-Z": (0, 0, -1)}
@@ -153,11 +155,196 @@ def bolts(target, places, facing="-Y", size=0.05, sides=6):
     return _new(target.name + "_bolts", bm, target)
 
 
+def greebles(target, at, facing="-Y", size=(1.0, 0.6), depth=None, triangles=1200, calm=0.35, recess=True, seed=0):
+    """Machinery behind a cover: a few big blocks, some middle ones, little small stuff, connected by pipes. One separate object.
+
+    The area is split like a real machine room: big parts first, the rest fills what is left, everything on one grid and one direction.
+    `calm` is the share that stays empty or flat. More than two such places on one object and none of them is special any more.
+    """
+    r = random.Random(seed)
+    wide, tall = size
+    depth = depth or min(size) * 0.22
+    basis = Matrix.Translation(Vector(at)) @ _basis(facing).to_4x4()
+    if recess:
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1)
+        bmesh.ops.transform(bm, matrix=basis @ Matrix.Diagonal((wide, tall, depth * 2, 1)), verts=bm.verts)
+        cut(target, _new("greeble_cutter", bm, target))
+    unit = min(size) / 24                                      # everything snaps to this, that is what makes it look built
+    cells, open_cells = [], [(0.0, 0.0, wide, tall, 0)]
+    while open_cells:
+        x, y, w, h, level = open_cells.pop(0)
+        limit = (0.62, 0.34, 0.17)[min(level, 2)] * min(size)
+        if (max(w, h) > limit and level < 5 and min(w, h) > unit * 3) or level == 0:
+            t = r.choice((0.32, 0.38, 0.5, 0.62, 0.68))        # uneven thirds, rarely halves
+            if w * r.uniform(0.8, 1.2) > h:
+                a = max(unit * 2, round(w * t / unit) * unit)
+                open_cells += [(x, y, a, h, level + 1), (x + a, y, w - a, h, level + 1)]
+            else:
+                a = max(unit * 2, round(h * t / unit) * unit)
+                open_cells += [(x, y, w, a, level + 1), (x, y + a, w, h - a, level + 1)]
+        else:
+            cells.append((x, y, w, h))
+    cells.sort(key=lambda c: -c[2] * c[3])
+    bm = bmesh.new()
+    floor = -depth if recess else 0.0
+    count = 0
+
+    def body(x, y, w, h, high, top=0.86, base=0.0):
+        """Box with slanted sides, stands on the floor of the recess."""
+        nonlocal count
+        made = bmesh.ops.create_cube(bm, size=1)["verts"]
+        for v in made:
+            up = v.co.z > 0
+            slope = min(w, h) * (1 - top) if up else 0
+            v.co = Vector((x + w / 2 + v.co.x * (w - slope) - wide / 2, y + h / 2 + v.co.y * (h - slope) - tall / 2, floor + base + (high if up else -unit * 0.1)))
+        count += 12
+
+    def drum(x, y, radius, high, base=0.0, sides=12):
+        nonlocal count
+        made = bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=radius, radius2=radius * 0.93, depth=high)["verts"]
+        bmesh.ops.translate(bm, verts=made, vec=Vector((x - wide / 2, y - tall / 2, floor + base + high / 2 - unit * 0.05)))
+        count += sides * 4 - 4
+
+    ports, empty, area = [], 0.0, wide * tall
+    for i, (x, y, w, h) in enumerate(cells):
+        left = sum(c[2] * c[3] for c in cells[i:]) / area
+        if count > triangles * 0.8:
+            empty += left
+            break
+        gap = unit * 0.45
+        x, y, w, h = x + gap, y + gap, w - 2 * gap, h - 2 * gap
+        big = w * h / area
+        if i > 0 and r.random() < (calm - empty) / left * 1.2:       # rises until the share is reached
+            empty += big                                       # calm place, only a plate
+            if r.random() < 0.5:
+                body(x, y, w, h, depth * 0.12, 0.97)
+            continue
+        high = depth * (r.uniform(0.62, 0.85) if big > 0.08 else r.uniform(0.35, 0.6) if big > 0.02 else r.uniform(0.2, 0.35))
+        kind = r.random()
+        if big > 0.02 and 0.6 < w / h < 1.7 and kind < 0.35:   # motor or tank from the front
+            drum(x + w / 2, y + h / 2, min(w, h) * 0.46, high, sides=16)
+            drum(x + w / 2, y + h / 2, min(w, h) * 0.24, high * 0.22, high, 10)
+        elif big > 0.012 and kind < 0.65:                      # cooler: ribs across the short side
+            body(x, y, w, h, high * 0.55, 0.96)
+            n = max(3, min(9, round(max(w, h) / (unit * 1.7))))
+            for k in range(n):
+                s = max(w, h) / n
+                if w > h:
+                    body(x + s * (k + 0.22), y + h * 0.06, s * 0.5, h * 0.88, high * 0.45, 0.95, high * 0.5)
+                else:
+                    body(x + w * 0.06, y + s * (k + 0.22), w * 0.88, s * 0.5, high * 0.45, 0.95, high * 0.5)
+        else:                                                  # box with a smaller lid
+            body(x, y, w, h, high)
+            if big > 0.006:
+                body(x + w * 0.16, y + h * 0.16, w * 0.68, h * 0.5, high * 0.22, 0.9, high)
+        if big > 0.012:
+            ports.append((Vector((x + w * 0.5, y + h * 0.5, 0)), high * 0.45))
+    for a, b in list(zip(ports, ports[1:]))[:3 if triangles > 600 else 1]:     # pipes run in right angles between the big parts
+        level = floor + max(a[1], b[1])
+        corner = Vector((b[0].x, a[0].y, 0)) if r.random() < 0.5 else Vector((a[0].x, b[0].y, 0))
+        for p, q in ((a[0], corner), (corner, b[0])):
+            run = q - p
+            if run.length < unit:
+                continue
+            made = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=unit * 0.62, radius2=unit * 0.62, depth=run.length + unit * 0.9)["verts"]
+            turn = run.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            middle = (p + q) / 2 - Vector((wide / 2, tall / 2, 0)) + Vector((0, 0, level))
+            bmesh.ops.transform(bm, matrix=Matrix.Translation(middle) @ turn, verts=made)
+            count += 28
+    bm.transform(basis)
+    ob = _new(target.name + "_greebles", bm, target)
+    print(f"- {ob.name}: {len(cells)} fields, {sum(len(p.vertices) - 2 for p in ob.data.polygons)} triangles, {empty:.0%} calm")
+    return ob
+
+
+def _overlaps(ob):
+    """Faces that overlap themselves. They show up as thin dark wedges beside cuts."""
+    me = ob.data
+    me.calc_loop_triangles()
+    small = max(ob.dimensions) ** 2 * 5e-5  # tiny ones hide inside vents and corners
+    return {t.polygon_index for t in me.loop_triangles if t.area > small and t.normal.dot(me.polygons[t.polygon_index].normal) < 0}
+
+
+def _refill(ob):
+    """Fills flat areas again whose helper edges were folded over by a bevel. The outline and the holes stay as they are."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    bm.faces.ensure_lookup_table()
+    todo = _overlaps(ob)
+    area = max((f.calc_area() for f in bm.faces), default=0)
+    done = set()
+    for first in [bm.faces[i] for i in todo]:
+        if not first.is_valid or first in done:
+            continue
+        # its normal can be wrong because it is folded, so the largest neighbour in the same plane decides
+        near = [f for e in first.edges for f in e.link_faces if f is not first]
+        normal = max(near + [first], key=lambda f: f.calc_area()).normal.copy() if near else first.normal.copy()
+        origin = first.verts[0].co.copy()
+        region, line = {first}, [first]
+        while line:
+            for e in line.pop().edges:
+                for f in e.link_faces:
+                    if f not in region and all(abs((v.co - origin).dot(normal)) < 1e-5 for v in f.verts) and (f.normal.dot(normal) > 0.999 or f.calc_area() < area * 0.02):
+                        region.add(f)
+                        line.append(f)
+        rim = [e for f in region for e in f.edges if sum(k in region for k in e.link_faces) == 1]
+        points = list({v for e in rim for v in e.verts})
+        if len(points) < 3:
+            continue
+        side = normal.orthogonal().normalized()
+        up = normal.cross(side)
+        flat = [Vector(((v.co - origin).dot(side), (v.co - origin).dot(up))) for v in points]
+        number = {v: k for k, v in enumerate(points)}
+        lines = [(number[e.verts[0]], number[e.verts[1]]) for e in rim]
+        new, _, faces, source, _, _ = geometry.delaunay_2d_cdt(flat, lines, [], 0, 1e-7)
+        if len(new) != len(points) or not faces:
+            continue  # the outline crosses itself, a bevel wider than the gap: finish() says so
+
+        def within(p):  # counts how often a line to the right crosses the outline, so holes stay holes
+            n = 0
+            for a, b in lines:
+                a, b = flat[a], flat[b]
+                if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x):
+                    n += 1
+            return n % 2 == 1
+        faces = [f for f in faces if within(sum((new[k] for k in f), Vector((0, 0))) / 3)]
+        size = sum(abs((new[b] - new[a]).cross(new[c] - new[a])) / 2 for a, b, c in faces)
+        if abs(size - sum(f.calc_area() for f in region)) > area * 0.02:
+            continue
+        like = max(region, key=lambda f: f.calc_area())
+        made = []
+        for face in faces:
+            corners = [points[source[k][0]] for k in face]
+            there = bm.faces.get(corners)
+            if there is None:
+                made.append(bm.faces.new(corners, like))
+            else:
+                region.discard(there)
+        for f in made:
+            f.normal_update()
+            if f.normal.dot(normal) < 0:
+                f.normal_flip()
+        bmesh.ops.delete(bm, geom=[f for f in region if f.is_valid], context="FACES_KEEP_BOUNDARY")
+        done |= set(made)
+    bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context="EDGES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def _tidy(ob, big):
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=big * 1e-5)
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges)  # cuts leave pointless edges
+    # A face with a hole needs helper edges. Long flat ones fold over as soon as a bevel moves their ends, so they become short ones
+    many = [f for f in bm.faces if len(f.verts) > 4]
+    if many:
+        bmesh.ops.triangulate(bm, faces=many)
+        bm.normal_update()
+        flat = [e for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0].normal.dot(e.link_faces[1].normal) > 0.99999 and all(len(f.verts) == 3 for f in e.link_faces)]
+        bmesh.ops.beautify_fill(bm, faces=list({f for e in flat for f in e.link_faces}), edges=flat, use_restrict_tag=False, method="ANGLE")
     for f in bm.faces:
         f.smooth = True
     bm.to_mesh(ob.data)
@@ -192,7 +379,15 @@ def finish(ob, width=None, segments=1, angle=30, apply=True):
     w.mode, w.weight, w.keep_sharp, w.use_face_influence = "FACE_AREA", 100, False, True
     if apply:
         _apply(ob, b)
+        before = _open_edges(ob)
+        whole = ob.data.copy()
+        _refill(ob)
+        if _open_edges(ob) > before:  # never trade a dark wedge for a hole
+            ob.data, whole = whole, ob.data
+        bpy.data.meshes.remove(whole)
         _apply(ob, w)
+        if _overlaps(ob):
+            print(f"- {ob.name}: {len(_overlaps(ob))} faces overlap themselves beside a cut, they show as dark wedges. Smaller width, or more distance between cut and edge")
     return ob
 
 
@@ -233,6 +428,8 @@ def report(ob, distance=6.0, fov=70.0, pixels=1080):
     lengths = sorted(e.calc_length() for e in _edges(ob))
     thin = lengths[len(lengths) // 10] if lengths else 0
     print("== HARD SURFACE ==")
+    if _overlaps(ob):
+        print(f"- {len(_overlaps(ob))} faces overlap themselves, look for dark wedges beside the cuts")
     print(f"- {ob.name}: {triangles} triangles, {_open_edges(ob)} open edges, size {', '.join(f'{v:.2f}' for v in high - low)}")
     print(f"- at {distance:g} units one pixel is {one:.4f}. A bevel needs {one * 2:.3f} or more, a panel line {one * 3:.3f} or more")
     print(f"- a tenth of the edges is shorter than {thin / one:.1f} pixels" + ("  <- lost at this distance: wider bevels or fewer segments" if thin < one * 0.7 else ""))

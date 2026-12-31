@@ -39,7 +39,16 @@ Keep a copy after step 4. Everything later is quick to redo, the base is not.
 - Lines close together at joints, wide apart on big plates.
 - Bolts where plates are held: at corners, evenly spaced, never next to a line without reason. Six at a round flange.
 - Vents near heat, handles at hand height, lamps where one looks, warning marks where one gets hurt.
-- **Greebles** (small technical bits) only inside recesses, between plates and around engines. A calm frame around them makes them look rich.
+
+**Greebles** are small technical parts that make a machine look big and complicated. They work by contrast, so where they are **not** matters more:
+
+- Only inside recesses, between plates, around engines and joints. One or two such places per object, a third of the place itself stays empty.
+- **Three sizes,** about 1 to 0.3 to 0.1: one or two big blocks that lead, some middle ones, few tiny ones. One size everywhere is a city map, not a machine.
+- Everything on one grid and in one direction, and connected: pipes from block to block, cables that end somewhere. Each part could have a name (pump, filter, fuse box).
+- Equal height is flat. Depth differs as much as size, nothing sticks out over the frame.
+- They tell the size: many tiny parts make a ship huge, few thick ones make a toy.
+- **Leave them out** in stud, pixel and very simple styles, on small props, and wherever nobody comes closer than 20 m. There a trim sheet or a normal map does the same.
+- Repeated kits are one mesh many times (`meshes.md`, section 6), not one giant mesh. Far away they are the first thing to go.
 
 ## 5. Tools in Blender
 `scripts/hard_surface.py` works without clicking, also in background mode, and applies everything cleanly:
@@ -51,6 +60,7 @@ soften(body, 0.07)                                           # wide bevels on th
 panel_line(body, at=(0, 0, 0.5), axis="Z", width=0.035)      # groove all the way round, follows every bend
 vent(body, at=(-0.9, -0.85, 1.3), facing="-Y", size=(0.8, 0.5), slats=5)
 bolts(body, places, facing="-Y", size=0.045)                 # separate object
+greebles(body, at=(0, -0.85, 1), facing="-Y", size=(1.2, 0.6), triangles=900, seed=3)     # recess with machinery, separate object
 finish(body, 0.008)                                          # fine bevels, normals
 report(body, distance=8)
 ```
@@ -71,6 +81,7 @@ By hand or in own scripts (Blender 4.5 to 5.3):
 | Lines, bolts and labels that repeat in the set | trim sheet or decals (`textures.md`) |
 | Scratches, dirt, wear at edges | colour and roughness |
 
+- Wear on edges: in few places with a reason, never on all of them (`realistic-renders.md`, section 5).
 - **Mid-poly** (bevels in the mesh, no baked normals) fits Roblox, web and stylized games: sharp at every distance, no extra texture, small file.
 - **Baked** from a detailed model fits hero objects up close: hard edges are UV seams, cage or ray length 1-2% of the size, same triangles for bake and export.
 
@@ -87,11 +98,14 @@ Displacement moves the surface itself, everything else only changes the shading:
 `relief(plane, "Bricks_Height.png", 0.08, triangles=4000)` subdivides, pushes and removes every triangle that is not needed.
 
 - Height range as in reality: bricks 1-2 cm, cobbles 3-5, rock 5-20. Too much makes parallax swim and displacement tear.
-- Grey 0.5 is the untouched surface, or things float above their neighbours.
+- **16 bit,** or slopes turn into terraces. Grey 0.5 is the untouched surface, or things float above their neighbours or sink in.
+- Move along smoothed normals. At hard edges with split normals the surface tears open.
+- Where it is worth it: outline or contact with the ground is seen from the side (cobbles, tree roots, snow, rock). A wall seen from the front needs only parallax or a normal map.
 - **Cracks:** the height must be the same on both sides of a UV seam. Seams into gaps, height 0.5 at the border, or world-aligned projection.
 - Parallax ends flat at the outline. Hide it with real edge stones, corners and frames.
 - Always together with the matching normal map, and fade it out: parallax to 15-20 m, tessellation to 20-50 m.
-- Engines: Unreal has displacement for Nanite meshes and Landscape (check its state in your version), `BumpOffset` and `ParallaxOcclusionMapping` in the material. Unity HDRP has tessellation and parallax in the Lit shader, URP a simple parallax. Godot: `heightmap_enabled`, `heightmap_deep_parallax`, 8-32 layers, no tessellation. three.js: `displacementMap` moves only existing points, so the mesh must be fine. Roblox: none of it.
+- Engines: Unreal has displacement for Nanite meshes and Landscape (`r.Nanite.AllowTessellation=1` and `r.Nanite.Tessellation=1` in the project, tessellation on in the material, fade by distance on. Check its state in your version), `BumpOffset` and `ParallaxOcclusionMapping` in the material. Unity HDRP has tessellation and parallax in the Lit shader, URP a simple parallax. Godot: `heightmap_enabled`, `heightmap_deep_parallax`, 8-32 layers, no tessellation. three.js: `displacementMap` moves only existing points, so the mesh must be fine. Roblox: none of it, bake it into the mesh.
+- Blender for pictures: `material.displacement_method = "DISPLACEMENT"` (or `"BOTH"`), a Displacement node with height in metres and midlevel 0.5, and a fine mesh. Adaptive subdivision in Cycles is a switch on the Subdivision modifier in 5.x (`use_adaptive_subdivision`), in 4.5 on the object (`ob.cycles.use_adaptive_subdivision`).
 
 ## 8. Limits per engine
 Roblox: 20,000 triangles per mesh, targets in `blender-models.md`. Split large machines by material and by moving part. Bolts and cables as their own mesh, so that they can be left out far away. Other engines: table in `meshes.md`, section 1.

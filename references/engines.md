@@ -51,6 +51,7 @@ Light, bounce light, smoothing and post-processing per engine: `rendering.md`. M
 | Camera shake | Camera Shake class | Cinemachine Impulse | Noise on the camera offset | Noise on a parent of the camera |
 | Hit-stop | Slow only the two fighters (custom time dilation) | Speed of both animators | `speed_scale` of both players | Time scale of both mixers |
 | HUD | UMG, CommonUI for gamepad | Canvas (uGUI) or UI Toolkit, whichever the project has | `Control` nodes with a `Theme` | HTML and CSS above the canvas |
+| Breaking things | Chaos Geometry Collection | Prefab with pieces | Scene with `RigidBody3D` pieces | GLB with pieces, physics library or formula |
 | Repeating ground without repetition | Material layers, macro variation | Terrain layers, shader with detail map | Shader with two scales | Shader with two scales |
 
 ## 4. See the picture without clicking

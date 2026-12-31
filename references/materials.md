@@ -87,9 +87,9 @@ Three grey maps fit into one image. It saves memory and texture lookups.
 | **Clear coat** (car paint, varnish, candy) | Two highlights at once: a small sharp one on the lacquer, a wide soft one on the colour below. Details under this table |
 | **Glass** | Reflection stronger at the edge than in the middle, slight tint, thickness visible at the rim. Fake it as opaque with a strong reflection where nobody looks through |
 | **Water** | Depth colour (clear at the shore, dark in the middle), two normal maps moving in different directions, foam where it touches something, reflection |
-| **Skin, wax, leaves, slime** | Light shines through: warm edge in the shadow, bright from behind. Subsurface or transmission, or a soft coloured rim |
+| **Skin, wax, leaves, slime** | Light shines through: warm edge in the shadow, bright from behind. Details at the end of this section |
 | **Cloth, velvet** | Bright edge at a flat angle (sheen) |
-| **Hair, brushed metal** | Stretched highlight (anisotropy) along the strands |
+| **Hair, brushed metal, satin** | Highlight stretched **across** the strands or brush lines (anisotropy). Details at the end of this section |
 | **Ice, crystal, gems** | Inner structure painted or as parallax, bright core, sharp edges, glow at the rim |
 | **Lava, magic, screens** | Emissive map with real gradients: hottest spot nearly white, then colour, then dark crust |
 
@@ -112,6 +112,41 @@ Each special model costs extra. Use it for heroes, not for props.
 - Flakes shimmer in the distance: fade them out after a few metres. Panel gaps, rubber, chrome and black plastic next to it make the paint look like paint.
 - **Slots:** Unreal shading model Clear Coat, or a coat slab above the base in Substrate. Unity URP Complex Lit, HDRP Lit coat mask. Godot `clearcoat_enabled` (its `clearcoat_roughness` starts at 0.5, set 0.03). three.js `MeshPhysicalMaterial`: `clearcoat`, `clearcoatRoughness`, `clearcoatNormalMap`, `iridescence`. Blender Principled: Coat Weight, Roughness, IOR 1.5, Tint.
 - **Roblox:** `SurfaceAppearance` gets `CoatWeight`, `CoatRoughness`, `CoatColor`, `CoatFlattenNormal` and `CoatDarkening`. Since 11 December 2026 as Early Access: such places cannot be published yet, and it only shows on strong computers. Look up whether that has changed. Until then: metalness 0.3-0.6 and roughness 0.15-0.25 in the maps, `EnvironmentSpecularScale` 1, a sky with a clear horizon, and light stripes painted softly along the upper edges.
+
+**Stretched highlights (anisotropy)**
+
+Fine parallel lines pull the reflection apart at right angles to them. A pot turned on a lathe has rings, so its highlight is a fan from the middle to the rim. Hair falls down, so its highlight is a band around the head.
+
+| | Strength | Roughness |
+|---|---|---|
+| Brushed metal, lathe | 0.5-0.8 | 0.2-0.4 |
+| Hair | 0.8-0.95 | 0.25-0.4 |
+| Satin, silk | 0.3-0.5 | 0.3-0.5 |
+
+- **Direction:** measured in Blender, Godot and three.js: without rotation the highlight runs along the horizontal of the texture (U). So lay the brush lines along V, or turn it by 90 degrees (Blender `Anisotropic Rotation` 0.25, three.js `anisotropyRotation = Math.PI / 2`, a flow map in Godot).
+- It needs UVs and tangents that run cleanly. A flipped UV island turns the highlight there: turn the light and watch the seams.
+- Not seen on rough (above 0.6) or mirror-smooth surfaces, on small things and without a bright, small light or a sky with contrast.
+- Draw the lines into the roughness too, faintly. Highlight and lines belong together.
+- **Slots:** Unreal inputs `Anisotropy` and `Tangent`. Unity HDRP Lit, material type Anisotropy. URP Lit has none. Godot `anisotropy_enabled`, `anisotropy`, `anisotropy_flowmap`. three.js `MeshPhysicalMaterial.anisotropy`, `anisotropyRotation`, `anisotropyMap`. Blender Principled `Anisotropic`, for round things a Tangent node set to Radial.
+- **Roblox has none.** Fake: very fine lines in the normal map and streaks in the roughness map, both in the direction of the brushing. For hair a painted, wavy light band in the colour.
+
+**Light that goes inside (subsurface scattering)**
+
+Skin, wax, marble, milk, snow, jelly, fruit, leaves: light enters, spreads and comes out somewhere else. What you see: the border between light and shadow is soft and coloured, small dents fill up, thin parts glow when the light is behind them.
+
+| | How far, red / green / blue | |
+|---|---|---|
+| Skin | 3.7 / 1.4 / 1.1 mm | red goes furthest, hence the warm border |
+| Wax, soap | 5-10 mm | warm |
+| Marble | 5-8 mm | nearly neutral |
+| Jelly, slime | 1-3 cm | in its own colour, plus gloss |
+| Leaves, paper, cloth | thin: light passes through | yellow-green from behind, no spreading needed |
+
+- **The unit decides.** Real sizes on a character that is ten times too big or in the wrong unit: a wax doll or no effect at all. Set the scale until ear and fingers glow, but the nose does not.
+- Test: light from behind. Ears, fingers, leaf edges glow, thick parts stay dark.
+- Not for stone, wood, plastic, nor for anything in the distance.
+- **Slots:** Unreal shading models Subsurface Profile (skin), Subsurface (wax), Two Sided Foliage (leaves). Unity HDRP diffusion profiles, material types Subsurface Scattering and Translucent. URP: own shader with soft light border. Godot `subsurf_scatter_enabled`, `subsurf_scatter_strength`, `subsurf_scatter_skin_mode`, `subsurf_scatter_transmittance_enabled` for thin parts, `backlight` for leaves. three.js `MeshSSSNodeMaterial` (`thicknessColorNode` and others) or `transmission` with `thickness` and `attenuationColor`. Blender `Subsurface Weight` 1, `Subsurface Scale` in metres (skin about 0.004 with radius 1 / 0.38 / 0.3).
+- **Fake for Roblox, phones and stylized looks, often enough:** thin parts painted warmer and brighter (ears, fingers, nose tip, leaf edges), shadows of the skin towards red instead of grey, a soft warm `PointLight` or glow map inside wax, slime and crystals, a second, bigger, half transparent body around a dark core for jelly.
 
 ## 6. Large surfaces
 A floor of 50 m with a 2 m texture shows 25 repeats. Build it in layers:

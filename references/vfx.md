@@ -30,6 +30,13 @@ Movement of characters, objects and the camera, and the full sequence of a rare 
 - **Footstep, landing:** flat dust to the sides, never a ball. Size follows the speed of the fall.
 - **Aura or ambience:** 2-3 quiet layers with a low `Rate`, slow movement and soft fade in and out. It frames the object and never hides it. Switch it off when the player is far away. Many auras in view at once look messy and cost a lot, so keep strong ones for rare items.
 - **Trail or projectile:** one `Trail` or `Beam` for the path, a few particles left behind, a small burst at the start and the end.
+- **Something breaks:** swap for prepared pieces, throw them along the blow, dust and sound in the same frame. All of it in `destruction.md`.
+- **Fast movement without motion blur** (Roblox, Godot, pixel style, phones). Draw the speed, by object:
+  - Trail along the edge of the blade or behind the feet, 0.1-0.2 s long, thin at the end.
+  - **Smear:** for 1-2 frames a stretched version of the thing along its path, up to 1.5 times as long, thinner across. A separate mesh or the slash mesh, shown and hidden.
+  - 2-3 copies of the figure behind a dash, one colour, 60%, 35%, 15% visible, gone after 0.15 s.
+  - Speed lines past the camera, stretched particles (`VelocityParallel`).
+  - Wheels and rotors: above 8 turns per second a disc with a blurred texture instead of the spokes.
 - **Transformation or reveal:** the object shakes and swells, the brightest moment covers the swap for 2-4 frames, the new object appears slightly too big and settles, then the leftovers fall away. The swap itself is never visible.
 
 ## With animation

@@ -119,6 +119,8 @@ Pictures do not replace this. Models judge left and right, distances and small g
 Write down one to three changes with numbers, make them all in one edit, run once.
 
 ## 8. From a reference picture
+**For anything that exists in reality this is not optional:** a gun, a car, a radio, a building. People notice wrong parts at once. No picture from the user? Look for a free one, or say that you build a general version. Parts list and table of shares first, see `realistic-renders.md`, section 3.
+
 1. Read numbers from it before you model: at which share of the height are top of the head, eyes, chin, widest place, feet? How wide is it there?
 2. Put them into `P` and into `targets`.
 3. `K.compare("ref.png", "front")` lays the outlines on top of each other and says per tenth of the height where the model is too wide or too narrow. The reference needs a plain or transparent background and the same side view.
@@ -166,6 +168,10 @@ Read the message, repair this one place, run again. After the second failure loo
 | `modifier["Socket_2"] = 1` (geometry nodes, from 5.2 on) | `modifier.properties.inputs.Socket_2.value = 1` |
 | `group.inputs.new(...)` | `group.interface.new_socket(name, in_out="INPUT", socket_type=...)` |
 | `scene.node_tree` | `scene.compositing_node_group` |
+| Sky texture `NISHITA`, `dust_density` | `MULTIPLE_SCATTERING`, `aerosol_density` |
+| `view_settings.look = "Medium High Contrast"` | `"AgX - Medium High Contrast"`, with the name of the view in front |
+| `eevee.use_bloom` | Glare node in the compositor |
+| `ob.cycles.use_adaptive_subdivision` | the same switch on the Subdivision modifier |
 | `ShaderNodeTexMusgrave`, `ShaderNodeSeparateRGB` | `ShaderNodeTexNoise`, `ShaderNodeSeparateColor` |
 | `export_scene.obj`, `import_scene.obj` | `wm.obj_export`, `wm.obj_import` |
 | `ob.select = True`, `scene.objects.link` | `ob.select_set(True)`, `collection.objects.link` |

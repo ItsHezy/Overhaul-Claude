@@ -70,7 +70,20 @@ For buildings, dungeons, streets, plots.
 
 ## 6. Many objects
 - The number of **draw calls** often limits the frame, not triangles. Every different mesh, material and shadow light multiplies them.
-- Same mesh and same material, many times: instancing. Roblox groups equal `MeshId` and appearance by itself. Unreal: instanced static meshes, Nanite or PCG. Unity: GPU Resident Drawer in URP with SRP Batcher. Godot: `MultiMeshInstance3D`. three.js: `InstancedMesh`, or `BatchedMesh` for different shapes with one material.
+- **Same mesh and same material, many times: instancing.** The graphics card gets the mesh once plus a list of places, turns, sizes and tints. Worth it from about 50 copies.
+
+| Engine | How | What silently breaks it |
+|---|---|---|
+| Roblox | By itself, for parts with the same mesh **and** the same `SurfaceAppearance` or texture | **Every copy imported as its own mesh** (a scene from Blender brings a new `MeshId` per object): import once, duplicate in Studio. Own appearance per copy, decals, transparency. `roblox_audit.luau` finds equal meshes with different IDs |
+| Unreal | Nanite does it. Otherwise instanced static meshes, foliage tool, PCG. Tint through custom data per instance | Own material instance per copy |
+| Unity | GPU Resident Drawer: Forward+ or Deferred+, `BatchRendererGroup Variants` on Keep All, SRP Batcher on. In the Frame Debugger as "Hybrid Batch Group" | `MaterialPropertyBlock`, own shaders without support for it. Can cost more where the graphics card is the limit |
+| Godot | `MultiMeshInstance3D`, `use_colors`, `use_custom_data` | One MultiMesh for the whole map: it is drawn whole or not at all |
+| three.js | `InstancedMesh` with `setMatrixAt`, `setColorAt`. `BatchedMesh` for different shapes with one material | Forgotten `instanceMatrix.needsUpdate = true`, outdated bounds (`computeBoundingSphere()` after moving) |
+| Blender | Linked data (Alt+D), Instance on Points | Realize Instances, Shift+D |
+
+- **In squares of 30-60 m,** so that what is behind the camera drops out.
+- 2-4 different meshes, turn at random, size and tint plus or minus 20%: nobody sees the copies.
+- Tiny instances cast no shadow. Shadows draw everything a second time.
 - Small static things that always appear together become one mesh. Large ones are split so that parts outside the view disappear: roughly 10-30 m per piece.
 - Same material across a set matters more than the last triangle.
 

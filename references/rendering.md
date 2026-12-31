@@ -133,13 +133,28 @@ The order is usually handled by the engine: occlusion and bounce light, fog, dep
 
 Players can switch off: camera shake, motion blur, flashes, bloom strength.
 
+**Bloom** in detail. A camera or an eye lets very bright light spill over its edge. Bloom draws this, so it only looks right when bright things really are brighter than white:
+
+- **HDR first.** The picture is calculated with values above 1 and squeezed at the end. Order: bloom, then tone mapping. In a picture that is cut off at 1, a lamp and a white wall are the same, and both glow.
+- **Set the light, not the glow.** White paper in the sun = 1. Lamp 2-10, neon 5-20, magic core 5-15. Then a low strength of bloom is enough, and white walls stay clean.
+- Two kinds: **without threshold** (Unreal: threshold -1, strength 0.675, HDRP the same idea): everything spreads a little, bright things visibly. Natural, for realistic and smooth looks. **With threshold** 1-1.5: only lamps and magic. For stylized games and phones.
+- Wide and weak beats narrow and strong. A lamp keeps its own shape and colour, the glow around it is under 5% of the picture width.
+- White core, coloured glow: the colour sits in the glow. A lamp that is one flat colour looks like a sticker.
+- **Always too much at first.** Set it until you like it, then halve it. Under 2% burnt pixels outside of lamps (`frame_check.py`).
+- Single flashing dots come from tiny hard highlights: raise the roughness there, or limit the brightest value.
+- Not for the interface, not for pixel style (a drawn glow in whole pixels instead).
+- Only some things shall glow? By their brightness, not by layers. three.js can do it with the emissive output: `bloom(emissivePass, strength, radius, threshold)`.
+- Roblox: `BloomEffect` on the whole picture, with `Neon` or `EmissiveStrength` in the `SurfaceAppearance` for the source. Sources disagree about its default values, so read them in Studio and set all three. Godot: `glow_hdr_threshold` 1, `glow_intensity` 0.3 by default, HDR in 2D is a separate switch. Unity: Bloom with `Threshold` 1, `Scatter` 0.6-0.7, HDR on. Blender: Glare node of type Bloom in the compositor, Eevee has no own switch any more.
+
 **Motion blur** in detail:
+- **Two kinds. By camera:** the whole picture smears when the view turns. **By object:** every thing by its own speed, calculated from where each pixel was in the last picture (motion vectors). The second one is what makes a swinging sword or a wheel look like film.
 - It helps at 30 frames per second and for fast vehicles. At 60 and more, leave it away or at a quarter of the frame, at 120 off.
-- Length = speed on the screen x shutter: 180 degrees is half the way between two frames. Never longer than 3-5% of the screen width, 8-16 samples.
+- Length = speed on the screen x shutter: 180 degrees is half the way between two frames, the usual film look. In games 90-120. Never longer than 3-5% of the screen width, 8-16 samples.
+- **What breaks it:** things that jump (teleport, respawn, cut) leave a streak across the screen unless their last position is reset. Characters with bones and grass that is moved in the shader need motion vectors of their own. Transparent things mostly have none and stay sharp. The interface is drawn afterwards.
 - By object is good (wheels, swords, passing cars), for the whole picture while the player turns the camera it makes people sick. Off at cuts, teleports, and for the player's own hands and vehicle.
 - **Stylized games draw it instead:** smear frames (the arm is stretched for 1-2 frames), trails, speed lines at the edge, 2-3 fading copies behind a dash, stretched particles. This also works on phones and in pixel style.
 - Wheels, propellers, saw blades: above about 8 turns per second swap to a blurred disc texture, or they seem to stand still or run backwards.
-- Roblox and Godot (4.8) have none built in. Roblox: `BlurEffect` up to size 6 for 0.1-0.2 s on a dash, plus trails. three.js: `motionBlur` from the TSL display folder with the velocity of the scene pass. Unity URP: Motion Blur override, camera only or with objects. Unreal: on by default, amount 0.5, set it on purpose.
+- Roblox and Godot (4.8) have none built in. Roblox: `BlurEffect` up to size 6 for 0.1-0.2 s on a dash, plus trails, and the ways to draw it in `vfx.md`. Godot: only through an own `CompositorEffect` with `needs_motion_vectors`. three.js: `motionBlur(colour, velocity, 16)` from `three/addons/tsl/display/MotionBlur.js`, with `velocity` as second output of the scene pass. Unity URP: Motion Blur in the volume, Mode `Camera and Objects` (the manual also says that only the camera is blurred, so try it in your version), `Clamp` 0.05. HDRP: by object. Unreal: on by default, amount 0.5, set it on purpose. Blender: `render.use_motion_blur`, `motion_blur_shutter` 0.5, in Eevee `eevee.motion_blur_steps` 4 or more for anything that turns.
 
 ## 9. Anti-aliasing
 Compared in the same scene: without smoothing 1481 stair steps, with MSAA 4x 85, with FXAA, SMAA or TAA below 20. The price is sharpness: MSAA keeps 91%, SMAA 87%, FXAA 80%, TAA 75% of the finest detail in a still picture, TAA less in motion.
@@ -220,6 +235,17 @@ scenePass.contextNode = builtinAOContext(occlusion.getTextureNode().sample(scree
 const colour = scenePass.getTextureNode('output');
 const pipeline = new THREE.RenderPipeline(renderer);
 pipeline.outputNode = colour.add(bloom(colour, 0.16, 0.4, 1.1)); // then pipeline.render() instead of renderer.render()
+```
+
+Glow only on things that shine by themselves, and blur by object. Tested: a white wall next to the lamp stays clean. The blur stays inside the outline of the moving thing, so for a real smear add a trail or a stretched mesh.
+
+```js
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js';
+scenePass.setMRT(mrt({ output, emissive, velocity }));           // from 'three/tsl'
+const sharp = scenePass.getTextureNode('output');
+const moved = motionBlur(sharp, scenePass.getTextureNode('velocity'), 16);
+pipeline.outputNode = vec4(moved).add(bloom(scenePass.getTextureNode('emissive'), 0.4, 0.5, 0));
 ```
 
 ## 13. Check

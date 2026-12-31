@@ -4,17 +4,20 @@ A skill for Claude that raises the quality of everything players see and hear in
 
 | Part | What it covers |
 |---|---|
+| [What usually goes wrong](references/mistakes.md) | The typical mistakes of Claude in every area, what to do instead and how to check it. Marked by how well it is proven |
 | [VFX](references/vfx.md) | Timing, layers, textures and settings for particles, beams, trails and mesh effects |
+| [Breaking things](references/destruction.md) | Voronoi pieces for stone, wood, glass, ceramic and ice, the moment of the hit, every engine |
 | [Motion design](references/motion-design.md) | Springs, order, transitions, moving headlines, counters, logo stings, trailers |
 | [Cutscenes](references/cutscenes.md) | Shot lists, lenses, framing, camera moves, cuts, text and safe playback |
 | [Animation](references/animation.md) | Walking, attacks, hits, idle, pets, objects, camera and the full sequence of a rare pull |
 | [Working in Blender](references/blender-workflow.md) | How Claude builds with few calls: one build file, numbers first, one picture per round, when to stop, common errors |
 | [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
-| [Hard surface](references/hard-surface.md) | Machines, vehicles and tech: shapes, bevels, panel lines, details, displacement |
-| [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, instancing, collision, leaves, cleaning generated meshes |
-| [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, car paint, glass, large floors |
-| [Light and picture](references/rendering.md) | Global illumination, reflections, mirrors, cascaded shadows, exposure, tone mapping, motion blur, post-processing, anti-aliasing, quality levels |
-| [Sky and air](references/air.md) | Scattering, times of day, haze, shafts of light, clouds, smoke |
+| [Realistic pictures](references/realistic-renders.md) | Real objects as a photo: reference first, measured materials, wear in few places, real floors, light for dark metal, checks |
+| [Hard surface](references/hard-surface.md) | Machines, vehicles and tech: shapes, bevels, panel lines, greebles, displacement |
+| [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, GPU instancing and what breaks it, collision, leaves, cleaning generated meshes |
+| [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, car paint, brushed metal and hair (anisotropy), skin and wax (subsurface scattering), glass, large floors |
+| [Light and picture](references/rendering.md) | Global illumination, reflections, mirrors, cascaded shadows, exposure, tone mapping, HDR bloom, motion blur by camera and by object, post-processing, anti-aliasing, quality levels |
+| [Sky and air](references/air.md) | Atmospheric scattering, HDRI skies and skyboxes, times of day, haze, volumetric shafts of light, clouds, smoke |
 | [Terrain, plants, water](references/nature.md) | Landscapes with erosion, instanced foliage, wind, Gerstner waves, floating things |
 | [Textures](references/textures.md) | Painting, material recipes, seamless patterns, UVs, baking, transparency, colour variants and import |
 | [Maps and places](references/maps.md) | Grey blocks, first view, paths, terrain, plants, decoration, areas, borders and performance |
@@ -27,6 +30,10 @@ A skill for Claude that raises the quality of everything players see and hear in
 ![The same cat as stacked primitives, as a soft model from the kit, and the sheet with four views that Claude checks](assets/blender-preview.jpg)
 
 *Left: plain primitives. Middle: the same idea with `blender_kit.py`. Right: the picture Claude looks at once per round. Rendered in Blender.*
+
+![The same hand plane twice: white dotted edges, blotchy metal and a smeared floor on the left, clean dark steel, real grain and real boards on the right](assets/realistic-preview.jpg)
+
+*Same model. Left: the mistakes AI pictures usually have. Right: materials, wear, floor, light and camera from `render_kit.py`. Rendered in Blender.*
 
 ![An island with cliffs in steps, trees and blue waves](assets/nature-preview.jpg)
 
@@ -48,6 +55,14 @@ A skill for Claude that raises the quality of everything players see and hear in
 
 *Why big versions need their own texture. Left: the small pet, just scaled 3 times. Right: redrawn, its pixels are as small as those of the pet in front. Rendered in Blender, not a screenshot from Roblox.*
 
+![A wall, a pane, a beam and a vase in pieces, below them three machines with technical details in a recess](assets/break-preview.jpg)
+
+*Top: every material breaks in its own way, made by `fracture.py` and pulled apart to look inside. Bottom: three greeble recesses from `hard_surface.py`. Rendered in Blender.*
+
+![Six skies: noon, golden hour and overcast, below them painted ones by day, at sunset and at night](assets/sky-preview.jpg)
+
+*Skies from `sky_tools.py`, calculated on top, painted below. Also as the six pictures for a Roblox sky.*
+
 ![A machine as plain blocks and the same one with bevels, panel lines, vents and bolts, below it frames of smoke and an explosion](assets/craft-preview.jpg)
 
 *Top: the same machine before and after the hard surface tools. Bottom: frames from the smoke renderer. Made in Blender and Python, not screenshots from a game.*
@@ -58,9 +73,9 @@ A skill for Claude that raises the quality of everything players see and hear in
 
 It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and leave your work as it is:
 
-- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, models that were scaled up until their pixels got huge, scripts that do so, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
+- [`roblox_audit.luau`](scripts/roblox_audit.luau) finds the same mesh uploaded many times, mixed stud sizes, models that were scaled up until their pixels got huge, scripts that do so, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
-- [`light_audit.luau`](scripts/light_audit.luau) finds weak light, wrong shadow colours and effects that are too strong in Studio.
+- [`light_audit.luau`](scripts/light_audit.luau) finds weak light, wrong shadow colours, effects that are too strong and settings without effect in Studio.
 - [`render_audit.py`](scripts/render_audit.py) reads an Unreal, Unity, Godot or web project and lists the settings that hurt the picture.
 - [`frame_check.py`](scripts/frame_check.py) finds burnt or flat areas, stairs, softness, flicker and dangerous flashes in screenshots.
 - [`sound_check.py`](scripts/sound_check.py) measures sounds and finds bare beeps, delay, clicks, wrong loudness, bad loops and bass that phones cannot play.
@@ -94,7 +109,10 @@ And builder scripts:
 - [`motion.luau`](scripts/motion.luau) and [`spring.mjs`](scripts/spring.mjs) animate interfaces with springs, waves of cards, counters and moving headlines.
 - [`shadow_calc.py`](scripts/shadow_calc.py) finds shadow distance and cascade splits.
 - [`blender_kit.py`](scripts/blender_kit.py) is the base for models in Blender: soft bodies, faces, lofts, checks in numbers, one picture with four views, export.
-- [`hard_surface.py`](scripts/hard_surface.py) cuts, bevels and adds panel lines, vents and bolts in Blender.
+- [`hard_surface.py`](scripts/hard_surface.py) cuts, bevels and adds panel lines, vents, bolts and greebles in Blender.
+- [`render_kit.py`](scripts/render_kit.py) makes realistic pictures of objects in Blender: materials, wear, floor, light, camera, and a check that finds floating parts, burnt areas and tinted shadows.
+- [`fracture.py`](scripts/fracture.py) breaks models into pieces that fit together, [`fracture.luau`](scripts/fracture.luau) lets them fly in Roblox and cleans up.
+- [`sky_tools.py`](scripts/sky_tools.py) makes HDRI skies, cuts them into the six Roblox pictures and turns the sun of a photo into a real light.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.
 - [`pixel_resize.py`](scripts/pixel_resize.py) prepares the texture for a bigger version of a pixel model, so its pixels stay as small as everywhere else.
 - [`bake_textures.py`](scripts/bake_textures.py) turns a model's materials into finished image maps, or modelled stones and planks into a seamless pattern.
@@ -113,7 +131,7 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, materials, light, maps, sound or anything else players see or hear. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, realistic renders, animations, cutscenes, models, materials, light, maps, sound or anything else players see or hear. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 
