@@ -1,11 +1,11 @@
 ---
 name: overhaul
-description: Raises the visual quality of games in any engine - Roblox, Unreal, Unity, Godot, three.js, web - for VFX, particles, smoke, animation, motion design, cutscenes, 3D models, hard surface, PBR materials, car paint, textures, lighting, global illumination, reflections, shadows, sky, fog, clouds, post-processing, terrain, foliage, water, maps, characters, HUD and menus, in stud, 3D pixel or voxel, or smooth stylized style. Use it whenever a task makes or changes something players will see, such as an effect, walk cycle, attack, rare pull, boss intro, mesh, shader, light, landscape, shop, pet, vehicle, icon or HUD, or when the user says something looks bad, cheap, flat, blurry, AI-made or stiff, even if they never ask for quality. Also triggers on German requests such as "bessere Effekte", "Animation", "krasser Pull", "3D-Modell", "Beleuchtung", "Wasser", "Landschaft", "Stud-Look", "Pixel-Style" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes with no visual part, or normal websites.
+description: Raises how good games look and sound in any engine - Roblox, Unreal, Unity, Godot, three.js, web - for VFX, particles, animation, motion design, cutscenes, 3D models, PBR materials, textures, lighting, global illumination, reflections, shadows, sky, clouds, post-processing, terrain, foliage, water, maps, characters, HUD, menus, sound effects, music and ambience, in stud, 3D pixel or voxel, or smooth stylized style. Use it whenever a task makes or changes something players see or hear, such as an effect, walk cycle, attack, rare pull, boss intro, mesh, shader, light, landscape, shop, pet, vehicle, HUD or click sound, or when the user says something looks or sounds bad, cheap, flat, blurry, AI-made or stiff, even if they never ask for quality. Also triggers on German requests such as "bessere Effekte", "Soundeffekte", "Animation", "krasser Pull", "3D-Modell", "Beleuchtung", "Stud-Look" or "HUD bauen". Not for pure gameplay scripts, data storage, bug fixes nobody sees or hears, or normal websites.
 ---
 
-# Overhaul: visual quality for games
+# Overhaul: how good a game looks and sounds
 
-The user decides what to build and in which style. This skill decides how good it has to be. The usual failure is not broken code but default-looking work: stock particles, stiff movement, a few primitives stuck together, blurry textures, colours that do not belong together. The cure is always the same: look at the game first, plan, build with the right technique, then look at the result and fix what is weak.
+The user decides what to build and in which style. This skill decides how good it has to be. The usual failure is not broken code but default-looking work: stock particles, stiff movement, a few primitives stuck together, blurry textures, colours that do not belong together, a beep where a sound should be. The cure is always the same: look at the game first, plan, build with the right technique, then look at the result and fix what is weak.
 
 ## 1. Pick the references
 
@@ -42,8 +42,9 @@ If the user names no style, match the existing game. Ask only if there is no gam
 | Landscapes from rules, forests and grass, wind, waves and water | `references/nature.md` |
 | A map, area, plot, lobby or the placing of many objects | `references/maps.md` |
 | HUD, buttons, menus, shop windows, counters, icons, billboards | `references/hud.md` (contains all three styles, no style file needed) |
+| Anything players hear: clicks, coins, hits, steps, rare pulls, ambience, music, mixing, asset IDs for sounds | `references/sound.md` |
 
-A new model in Blender needs the workflow and the model file, and for more than plain colours the texture file, a landscape the map and the nature file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
+A new model in Blender needs the workflow and the model file, and for more than plain colours the texture file, a landscape the map and the nature file, an attack or a reveal both the animation and the effects file, a cutscene with characters also the animation file. New buttons, attacks, rewards and reveals are only half done without sound: offer it, and read the sound file if it is wanted. Where two files disagree, the style file wins on surfaces, shapes, colour and resolution.
 
 Never mix stud and pixel style on one object. In Roblox, studs run through `MaterialVariant`, and the sharp-pixel setting does not work there. If the user asks for both in one game, say so and ask which one leads.
 
@@ -55,7 +56,7 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 4. **Check with your eyes.** Capture it as listed in the reference file. Name the 3 weakest things you see, fix them, capture again.
 5. **Run the check script** (section 4) and fix or justify every finding.
 6. **Stop after 2-3 rounds.** More rounds rarely help and can make things worse. If one part is still weak, rebuild that part instead of tweaking numbers.
-7. **Report honestly.** Show the final captures and say what is still weak. If you could not see the result, say that plainly instead of claiming it looks good.
+7. **Report honestly.** Show the final captures and say what is still weak. If you could not see the result, say that plainly instead of claiming it looks good. Sounds you can only measure, never hear: say so and ask the user to listen.
 
 ## 3. Rules that always apply
 
@@ -72,7 +73,7 @@ Never mix stud and pixel style on one object. In Roblox, studs run through `Mate
 
 Each script has its settings at the top: read the file, adjust them, then run its content. The `.luau` scripts are for Roblox. The Python scripts work for every engine: set `ENGINE` in the Blender ones, `--engine` in the others.
 
-**Checks.** They only read and change nothing.
+**Checks.** They read and leave your work as it is.
 
 | Script | Where | What it finds |
 |---|---|---|
@@ -83,6 +84,8 @@ Each script has its settings at the top: read the file, adjust them, then run it
 | `scripts/hud_audit.luau` | Studio, on the client during a playtest, with a phone in the device emulator. Set `STYLE` | Mixed fonts, outlines and tile sizes, buttons too small to tap or under the thumbs, tiny or cut text, missing safe area, blurry pixel images |
 | `scripts/blender_check.py` | Inside Blender. Checks the selected meshes, or all of them. Set `PIXELS_PER_STUD` for pixel style | Triangle count, holes, flipped normals, loose and doubled vertices, light that bends on flat faces, needle triangles, unapplied scale, materials, UVs, sharpness per stud, texture wasted on hidden faces, uneven or stretched pixels |
 | `scripts/texture_check.py` | On image files, before the upload. `--studs` or `--metres` for sharpness, `--tile` for repeating ones, `--particle` for effects and icons, `--preview` for a picture to look at | Seams, spots that stand out, noise, flat or burnt colours, wrong normal map direction, wasted size, dark rims around transparency |
+| `scripts/sound_check.py` | On a folder of sounds or one file. `--job`, `--ref` to compare with a sound you like, `--fix` for trimmed copies at the right loudness | Bare beeps, wrong loudness, delay at the start, clicks, seams in loops, shrill sounds, bass that phones cannot play, variations that are all the same. Draws every sound into one picture |
+| `scripts/sound_audit.luau` | Studio, in Edit mode. `IDS` to measure candidates from the Creator Store. It adds silent players for a moment and removes them | Sounds that do not load, start late, are far too loud or quiet, are heard across the map, or repeat without variation |
 | `scripts/pbr_maps.py check` | On a folder with material sets (`Name_Color`, `Name_Roughness` ...) | Colours outside the physical range, half metals, dark metal, equal roughness, double occlusion |
 
 A finding is a question, not a verdict. A cloud without studs or a leaf plane with open edges is fine if it is on purpose.
@@ -95,6 +98,9 @@ A finding is a question, not a verdict. A cloud without studs or a leaf plane wi
 | `scripts/vfx_kit.luau` | Studio, as a ModuleScript | Layered effect templates (impact, slash, charge, reveal, land, pickup, aura) and a timeline with freeze, flash, shake, zoom |
 | `scripts/cutscene.luau` | Studio, as a ModuleScript | Scenes from a shot list in plain words: framing, lens, camera moves, text, skipping, clean return. Stills for screenshots and a check in Edit mode |
 | `scripts/motion.luau`, `scripts/spring.mjs` | Studio, as a ModuleScript. Web, or Node for numbers | Springs that can change their goal, waves of cards, counters, headlines by letter, timelines in beats |
+| `scripts/sound_kit.py` | Any Python with numpy and scipy. `--list`, `--key` | 79 finished game sounds with variations, and blocks for your own: interface, coins, rewards, rare pulls, fights, steps, doors, magic, creatures, ambience |
+| `scripts/music_kit.py` | The same | Background music as clean loops with separate tracks, in eight moods, in the key of the sounds |
+| `scripts/sound.luau`, `scripts/sound.mjs`, `scripts/sound.gd` | Studio as a ModuleScript, web, Godot as autoload | Sound manager: variations, combos that climb, voice limits, distance, music that cross-fades and steps back, volume sliders |
 | `scripts/terrain_gen.py` | Any Python with numpy and Pillow, `--engine` | Landscapes with erosion, level places, paths, materials and plant families, ready to import, and a map to look at |
 | `scripts/waves.py`, `scripts/waves.luau` | Python for all other engines, Studio as a ModuleScript | Water with rolling waves, and the height of the water at any place for boats |
 | `scripts/volume_flipbook.py` | Any Python with numpy and Pillow | Smoke, steam, explosions and clouds rendered from real volumes, also as six-way light maps |

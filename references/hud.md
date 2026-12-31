@@ -58,7 +58,7 @@ If the user names a style, that wins. Sections 2-5 and 9 apply to all three.
 - One idle animation at a time, on the thing the player should tap next. If everything wiggles, nothing stands out.
 - Animate a child `UIScale`, position or rotation, not the size of objects inside a layout, or the neighbours jump.
 - Respect `GuiService.ReducedMotionEnabled` (skip bounces and loops), `PreferredTextSize` (leave room for larger text, even if a pixel font then leaves its grid) and `PreferredTransparency` (multiply background transparency by it).
-- A click sound and a different purchase sound do as much as the animation. Use them if the project has sounds.
+- A click sound and a different purchase sound do as much as the animation. `sound.md` has the list for interfaces, `Sound:buttons(playerGui)` from `scripts/sound.luau` connects all buttons at once.
 
 ## 6. Stud HUD
 

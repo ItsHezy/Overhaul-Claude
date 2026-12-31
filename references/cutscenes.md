@@ -96,7 +96,7 @@ The light of the whole game: `rendering.md`.
 - Line on screen: characters / 15 + 0.3 seconds, at least 1.5. At most two lines of about 40 characters. One thought per line.
 - Name card: big, 2-3 s, appears after the face, never over it.
 - Subtitles for everything that is spoken.
-- Sound carries half the scene. Lower the music under speech, let the sound of the next shot start 0.3-0.8 s before the cut, put the hit of the music exactly on the reveal, and use silence before it.
+- Sound carries half the scene. Lower the music under speech, let the sound of the next shot start 0.3-0.8 s before the cut, put the hit of the music exactly on the reveal, and use silence before it. How to make or find the sounds: `sound.md`.
 
 ## 9. Comfort
 - Skip is always possible, visible after about 0.6 s. Holding for 0.8 s the first time prevents accidents.

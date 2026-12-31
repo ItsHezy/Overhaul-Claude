@@ -35,6 +35,7 @@ Movement of characters, objects and the camera, and the full sequence of a rare 
 ## With animation
 - Fire effects from animation marks (`Kit.on(track, { Hit = ... })`), never from a guessed delay. Two frames too late already feels weak.
 - Attach trails and slash effects to the weapon or hand. Impacts and dust stay in the world.
+- Every impact, pickup and reveal needs its sound on the same mark. `sound.md` says which one.
 - `Kit.play(steps, { speed = 0.15 })` shows the whole effect in slow motion.
 
 ## Layers to choose from

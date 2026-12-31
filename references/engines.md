@@ -100,7 +100,7 @@ Then `scripts/frame_check.py` on the picture, and look at it yourself. `scripts/
 - Few draw calls: `InstancedMesh` for repeated things, merged static scenery. Limit the pixel ratio to 2, on phones less.
 - Free geometries, materials and textures that are no longer needed.
 - HUD in HTML: keep the browser's font scaling, buttons at least 44 px, respect `prefers-reduced-motion` and the safe area insets.
-- Sound starts only after the first tap.
+- Sound starts only after the first tap. `scripts/sound.mjs` handles that, see `sound.md`, section 11.
 - 2D games (Phaser, PixiJS, canvas): timing, layers, colour, HUD and pixel rules hold unchanged. Draw at whole multiples of the pixel size.
 
 ## 9. Pixel and stud look

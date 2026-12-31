@@ -112,7 +112,7 @@ For eggs, crates, wheels, catches and upgrades. The result is decided on the ser
 | Hero | The prize pops up too big (115%), settles, turns slowly, light from behind | 0.5 | 0.8 | 1.2 | 1.8 |
 | Label | Name slams in, then rarity, then numbers, 0.1-0.15 apart | 0.3 | 0.3 | 0.4 | 0.6 |
 
-- **Contrast sells rarity.** Common is short and quiet, so legendary can be loud. Do not add only more particles: change the length, the silence, the light, the camera and the sound.
+- **Contrast sells rarity.** Common is short and quiet, so legendary can be loud. Do not add only more particles: change the length, the silence, the light, the camera and the sound (`sound.md`, section 8, has one for each level).
 - The colour tells the rarity a moment before the shape does. This is the most exciting second, so give it time.
 - The silence before the burst does more than any extra effect.
 - The prize is the hero: nothing covers it after the first 0.3 s, background dark and calm, one light from behind in the rarity colour.

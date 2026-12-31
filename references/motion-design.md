@@ -94,6 +94,7 @@ Contents: 1 Before you animate, 2 Time and curves, 3 Order, 4 Recipes, 5 Type th
 - Big hits on the first beat of a bar, small ones on the others, not on every beat.
 - The picture may arrive one or two frames before the sound, never after it.
 - Before the biggest hit half a beat of nothing.
+- No music yet? `scripts/music_kit.py` writes a loop at the tempo you need (`--bpm 120`), see `sound.md`, section 9.
 
 ## 8. Tools per engine
 

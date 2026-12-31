@@ -1,6 +1,6 @@
 # Overhaul-Claude
 
-A skill for Claude that raises the quality of everything players see in a game. Made for Roblox first, and usable for Unreal, Unity, Godot and web games too.
+A skill for Claude that raises the quality of everything players see and hear in a game. Made for Roblox first, and usable for Unreal, Unity, Godot and web games too.
 
 | Part | What it covers |
 |---|---|
@@ -20,6 +20,7 @@ A skill for Claude that raises the quality of everything players see in a game. 
 | [Maps and places](references/maps.md) | Grey blocks, first view, paths, terrain, plants, decoration, areas, borders and performance |
 | [Stud style](references/stud-style.md) | The modern studded plastic look: one stud size, shared palette, clean tiling |
 | [3D pixel style](references/pixel-3d-style.md) | Low-poly models with sharp pixel-art textures, or voxels |
+| [Sound](references/sound.md) | Effects, music and ambience: which sounds a game needs, how to build and measure them, licences, mixing, combos and rare pulls |
 | [Other engines](references/engines.md) | Sizes, lenses, tools and settings for Unreal, Unity, Godot and the web |
 | [HUD and menus](references/hud.md) | Layout, scaling, motion and three matching looks: stud HUD, pixel HUD and 3D HUD |
 
@@ -51,13 +52,19 @@ A skill for Claude that raises the quality of everything players see in a game. 
 
 *Top: the same machine before and after the hard surface tools. Bottom: frames from the smoke renderer. Made in Blender and Python, not screenshots from a game.*
 
-It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and change nothing:
+![Four sounds drawn as pictures: one beep is a single line, coin, heavy hit and legendary pull have many layers](assets/sound-preview.png)
+
+*Claude cannot hear, so it looks: time runs to the right, low tones are at the bottom. Left the usual beep, then three sounds from `sound_kit.py`.*
+
+It also has scripts. The Python ones work for every engine, the Luau ones only in Roblox. These check and leave your work as it is:
 
 - [`roblox_audit.luau`](scripts/roblox_audit.luau) finds mixed stud sizes, models that were scaled up until their pixels got huge, scripts that do so, big plain surfaces, colours lost on import, too many colours, weak particle settings, blurry pixel textures and patterns that repeat too often in Studio.
 - [`hud_audit.luau`](scripts/hud_audit.luau) finds buttons that are too small to tap, tiny or cut text, mixed fonts and outlines, and blurry pixel images in the interface.
 - [`light_audit.luau`](scripts/light_audit.luau) finds weak light, wrong shadow colours and effects that are too strong in Studio.
 - [`render_audit.py`](scripts/render_audit.py) reads an Unreal, Unity, Godot or web project and lists the settings that hurt the picture.
 - [`frame_check.py`](scripts/frame_check.py) finds burnt or flat areas, stairs, softness, flicker and dangerous flashes in screenshots.
+- [`sound_check.py`](scripts/sound_check.py) measures sounds and finds bare beeps, delay, clicks, wrong loudness, bad loops and bass that phones cannot play.
+- [`sound_audit.luau`](scripts/sound_audit.luau) measures the sounds of a Roblox place and finds dead IDs, late starts and missing variations.
 - [`pbr_maps.py`](scripts/pbr_maps.py) checks PBR sets. It can also make normal and occlusion maps from a height map and pack them for each engine.
 - [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, bent light, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
 - [`texture_check.py`](scripts/texture_check.py) finds seams, noise, wrong normal maps, wasted size and dark rims in image files. It needs Python with numpy and Pillow, or it runs inside Blender.
@@ -75,6 +82,9 @@ And builder scripts:
 - [`animation_tools.luau`](scripts/animation_tools.luau) turns poses in plain words into R15 and R6 animations, makes walk and run cycles whose feet do not slide, shows a film strip and checks clips.
 - [`cutscene.luau`](scripts/cutscene.luau) turns a shot list in plain words into a scene, finds jump cuts, crossed lines and blocked cameras, and always gives the camera back.
 - [`vfx_kit.luau`](scripts/vfx_kit.luau) builds layered effects and plays them on a timeline with freeze, flash, shake and zoom.
+- [`sound_kit.py`](scripts/sound_kit.py) builds 79 game sounds with variations, from a click to a legendary pull, and has the blocks for your own.
+- [`music_kit.py`](scripts/music_kit.py) writes background loops in eight moods with separate tracks for drums, bass, chords and melody.
+- [`sound.luau`](scripts/sound.luau), [`sound.mjs`](scripts/sound.mjs) and [`sound.gd`](scripts/sound.gd) play them in Roblox, on the web and in Godot: variations, combos, distance, cross-fades, volume sliders.
 - [`vfx_textures.py`](scripts/vfx_textures.py) draws particle textures and flipbooks in a painted, hard-edged or pixel look.
 - [`mesh_finish.py`](scripts/mesh_finish.py) makes clean game copies in Blender: normals, pivot, simpler versions, collision.
 - [`godot_shot.gd`](scripts/godot_shot.gd) and [`web_shot.mjs`](scripts/web_shot.mjs) take screenshots of a running game from the command line.
@@ -103,7 +113,7 @@ macOS or Linux:
 git clone https://github.com/ItsHezy/Overhaul-Claude ~/.claude/skills/overhaul
 ```
 
-To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, materials, light, maps or anything else visual. To call it directly, type `/overhaul`.
+To update later, run `git pull` in that folder. Start a new session afterwards. Claude loads the skill by itself when you ask for effects, animations, cutscenes, models, materials, light, maps, sound or anything else players see or hear. To call it directly, type `/overhaul`.
 
 ## Use it with another AI
 
