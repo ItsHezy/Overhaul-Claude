@@ -82,6 +82,8 @@ Write the story before the mask. For each place one sentence: who touched it, wh
 - Place times edge times large noise, cut hard: this gives chips. Edge alone gives a white outline around everything.
 - Around a chip the finish gets lighter and smoother first, then it breaks.
 - Scratches go into the roughness, not into the colour.
+- **Wood wears softly.** Where hands are, the varnish gets thinner over centimetres and frays along the grain. Light patches with a hard border look glued on. `wear()` on `wood()` does this.
+- Edges catch light by their shape already. A painted light line on top of that is the mistake everybody makes.
 
 `wear(object, zones, amount=...)` does this. Points are in the space of the object, so they follow it.
 
@@ -99,10 +101,15 @@ The floor covers half of the picture. A single plane with a stretched pattern ru
 - Neutral surroundings. Blue world and warm key give violet shadows.
 - Lens 70-100 mm from far away, the object fills two thirds, f/8, focus on the nearest important part. Slightly from above, turned 25-40 degrees.
 - Look `AgX - Base Contrast`. `Punchy` is for posters. First `expose()`, then change the direction and size of lamps, not their power.
-- Cycles. The wear mask uses the Bevel node, which Eevee does not have.
+- Cycles. The wear mask looks for edges from the inside of the object and is only tested there.
+- **Object without a floor** (hovers in front of a studio background): `backdrop()` instead of `planks()`. Bright behind the object, dark at the borders, seen by the camera only. A real wall close behind it catches several blurred shadows, and the object looks stuck in nowhere.
 
 ## 8. Into a game
-Node materials stay in Blender. Bake colour, normal, roughness and metalness (`bake_textures.py`), and the rounded edges into the normal map. Light and exposure of the photo do not come along: check the model again in the light of the game. Floor and crumbs stay behind.
+A picture may have two million triangles, a game object a few thousand. **Ask at the start which one it is**, or whether both are wanted: then keep parts separate, with parameters for the number of segments.
+
+The way from one to the other is `game-ready.md`: light model, one set of UVs, baking part by part and four times bigger, comparing side by side. Light and exposure of the photo do not come along, floor and crumbs stay behind.
+
+Even for a picture, smooth parts need no subdivision beyond what the camera sees. `contacts()` says when the whole gets heavy.
 
 ## 9. Time
 
@@ -115,12 +122,14 @@ Node materials stay in Blender. Bake colour, normal, roughness and metalness (`b
 | Floor, light, camera | 2 | 4 | 8 |
 | Previews, details, final | 2 | 5 | 11 |
 
+**No time limit, or "as good as possible"?** Then two or three rounds are not the end. After the first good picture go over the object once more with a fixed list, one crop at full size each: every metal, every wood, one worn and one whole edge, every border between two materials, the background, the shadow. Write down what is wrong, repair, next round. Finished is when a whole round finds nothing you could name, not when the first picture looks good. Usually that is round four to six. Save a copy before each round, in case a later one is worse.
+
 Short on time? Leave out in this order: fingerprints, crumbs, scratches, tiny screws and labels. **Never** the reference, the contact, the exposure and a real floor. A simple model in good light beats a rich one with floating parts.
 
 Start the final render only when a preview has passed. A 1080p picture takes from half a minute on a good graphics card to about ten minutes on a processor.
 
 ## 10. Check
-`check()` measures black, burnt, tint of the shadows, size in the picture and share of bare metal. Then with your eyes, on crops at full size:
+`contacts()` finds floating parts, flat pieces without thickness, loose bits inside of a mesh, black splinters beside cuts and materials that paint every edge. `check()` measures black, burnt, tint of the shadows, size in the picture and share of bare metal. Then with your eyes, on crops at full size:
 
 1. Next to the reference: every line of the parts list there, right place, right thickness?
 2. A worn edge: chips, or a dotted line?

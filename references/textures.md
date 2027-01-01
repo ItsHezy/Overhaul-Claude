@@ -106,7 +106,7 @@ In Blender, `scripts/stylized_materials.py` gives you an underpainting for wood,
 4. Read the pixels per stud it prints. Below about 40 the pattern you see in Blender turns to mush: raise `SIZE` or split off parts, do not add more detail.
 5. Look at the result, change materials or strengths, bake again. Paint the special details on the baked colour map or as separate geometry.
 
-From a detailed mesh to a simple one: name it in `HIGH_POLY`. Its edges must be rounder than in reality or they vanish in the map. Every hard edge of the simple mesh is also a UV seam. Missing or doubled spots mean the projection distance is wrong or parts are too close to each other: move them apart for the bake.
+**From a detailed model to a light one** use `scripts/game_ready.py` and read `game-ready.md`: it bakes part by part, four times bigger, and compares both. `HIGH_POLY` in this script is only for one simple pair in a painted style. Edges of the detailed model must be rounder than in reality, or they vanish in the map.
 
 ## 9. Transparency
 - Leaves, grass, chains, lace: `SurfaceAppearance.AlphaMode = Transparency` with `MeshPart.Transparency = 0` for clean cut-outs. Soft half-transparent edges need at least 0.02.

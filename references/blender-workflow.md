@@ -133,6 +133,7 @@ Write down one to three changes with numbers, make them all in one edit, run onc
 - Two rounds without a clear gain: the base is wrong. Go back to the rough shape instead of tweaking.
 - **Fresh eyes.** Whoever built it finds it good. For important models give another agent only the picture and the brief, not the history: "Name the three biggest problems, with place and size. Do not praise." Without a second agent: compare with the best existing asset of the game side by side.
 - Fix the top one or two points, then finish.
+- **Unless the user gives you all the time and wants the best.** Then finish means: a whole round over a fixed list of details finds nothing any more. The list is in `realistic-renders.md`, section 9.
 
 ## 10. What it costs
 One picture costs about `(width / 28) x (height / 28)` tokens, and it stays in the conversation:

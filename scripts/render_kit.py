@@ -236,6 +236,7 @@ def wear(ob, zones, to="bare", amount=0.5, reach=0.0025, dust=0.3):
     """Where things touch: (point in the space of the object, radius). Edges there lose their finish in chips, around it they only get lighter.
 
     Tell a story with 3-6 zones: where the hand is, what hits the table, what slides, where the screwdriver slips. Rest stays whole.
+    On wood() the varnish gets thin there instead, softly and along the grain.
     """
     old = ob.data.materials[0]
     m = old.copy()
@@ -261,12 +262,28 @@ def wear(ob, zones, to="bare", amount=0.5, reach=0.0025, dust=0.3):
     chips = n.span(n.math("ADD", n.math("MULTIPLY", strength, 0.62), n.math("MULTIPLY", torn, 0.55)), limit, limit + 0.05)
     chips = n.math("MULTIPLY", chips, n.span(strength, 0.04, 0.12))
     halo = n.math("MULTIPLY", n.math("MULTIPLY", place, n.span(torn, 0.35, 0.65)), 0.35)   # rubbed smooth, not through
+    timber = old.get("kind") in WOOD
     lost = STEEL.get(to, STEEL["bare"])
 
     def through(name, value, factor, colour=False):
         s = b.inputs[name]
         before = s.links[0].from_socket if s.is_linked else (tuple(s.default_value)[:3] if colour else s.default_value)
         n.plug(s, n.mix(factor, before, value, colour))
+    if timber:
+        # varnish gets thin where hands are: a soft change over centimetres that frays along the grain. A hard border looks like a sticker
+        fibre = n.noise(n.vector("MULTIPLY", where, (5.0, 90.0, 90.0)), 1, 4, 0.6)
+        soft = n.math("ADD", n.math("MULTIPLY", place, 0.95), n.math("MULTIPLY", n.math("SUBTRACT", fibre, 0.5), 0.9))
+        thin = n.math("MULTIPLY", n.span(soft, 0.25, 0.95, 0.0, 1.0, smooth=True), min(1.0, amount * 1.3))
+        s_ = b.inputs["Base Color"]
+        before = s_.links[0].from_socket if s_.is_linked else tuple(s_.default_value)[:3]
+        paler = n.node("ShaderNodeHueSaturation")
+        paler.inputs["Saturation"].default_value, paler.inputs["Value"].default_value = 0.82, 1.55
+        n.plug(paler.inputs["Color"], before)
+        through("Base Color", paler.outputs[0], thin, True)
+        through("Roughness", 0.62, thin)
+        through("Coat Weight", 0.0, thin)
+        halo = n.math("MULTIPLY", thin, 0.0)
+        chips = n.math("MULTIPLY", chips, 0.8)
     through("Roughness", lost[2] - 0.04, halo)
     if dust:  # grey film in the corners that nobody wipes
         cave = n.node("ShaderNodeAmbientOcclusion", samples=8, only_local=False)
@@ -277,9 +294,9 @@ def wear(ob, zones, to="bare", amount=0.5, reach=0.0025, dust=0.3):
         through("Base Color", (0.16, 0.14, 0.12), film, True)
         through("Roughness", 0.9, film)
         through("Metallic", 0.0, film)
-    through("Base Color", lost[0], chips, True)
-    through("Metallic", 1.0, chips)
-    through("Roughness", lost[2], chips)
+    through("Base Color", tuple(min(0.75, 2.2 * c) for c in WOOD[old["kind"]][0]) if timber else lost[0], chips, True)
+    through("Metallic", 0.0 if timber else 1.0, chips)
+    through("Roughness", 0.75 if timber else lost[2], chips)
     through("Coat Weight", 0.0, chips)
     show = n.node("ShaderNodeEmission", name="wear mask")
     n.plug(show.inputs["Color"], n.mix(chips, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)))
@@ -442,6 +459,32 @@ def studio(width=1920, height=1080, look="AgX - Base Contrast", exposure=0.0, wo
     print(f"- Cycles on the {c.device}")
 
 
+def backdrop(centre=(0.115, 0.130, 0.155), rim=(0.010, 0.012, 0.015), size=0.75):
+    """Soft studio background for an object that hovers: bright behind it, dark at the borders. Only the camera sees it, so there are
+    no shadows on a wall and the light does not change. Colours are linear."""
+    t = bpy.context.scene.world.node_tree
+    n = Net(t)
+    out = next(k for k in t.nodes if k.type == "OUTPUT_WORLD")
+    light = next(k for k in t.nodes if k.type == "BACKGROUND" and not k.name.startswith("backdrop"))
+    for k in [k for k in t.nodes if k.name.startswith("backdrop")]:
+        t.nodes.remove(k)
+    first = set(t.nodes)
+    place = n.vector("SUBTRACT", n.node("ShaderNodeTexCoord").outputs["Window"], (0.5, 0.5, 0.0))
+    flat = n.vector("MULTIPLY", place, (1.0, 0.62, 0.0))
+    away = n.span(n.vector("LENGTH", flat), 0.0, size, 0.0, 1.0, smooth=True)
+    grain = n.math("MULTIPLY", n.math("SUBTRACT", n.node("ShaderNodeTexWhiteNoise").outputs[0], 0.5), 0.012)     # against stripes in dark gradients
+    show = n.node("ShaderNodeBackground")
+    n.plug(show.inputs["Color"], n.mix(n.math("ADD", away, grain, clamp=True), tuple(centre), tuple(rim)))
+    both = n.node("ShaderNodeMixShader")
+    n.plug(both.inputs[0], n.node("ShaderNodeLightPath").outputs["Is Camera Ray"])
+    t.links.new(light.outputs[0], both.inputs[1])
+    t.links.new(show.outputs[0], both.inputs[2])
+    t.links.new(both.outputs[0], out.inputs["Surface"])
+    for k in set(t.nodes) - first:
+        k.name = "backdrop"
+    STATE["floor"] = None
+
+
 def _look_at(ob, target):
     ob.rotation_euler = (Vector(target) - ob.location).to_track_quat("-Z", "Y").to_euler()
 
@@ -536,15 +579,23 @@ def lights(kind="hero", power=1.0):
 
 
 def expose(target=0.36):
-    """Measures a tiny picture and sets the exposure, as a camera does. Afterwards change light by its direction and size, not by its power."""
+    """Measures a tiny picture and sets the exposure, as a camera does. Afterwards change light by its direction and size, not by its power.
+
+    Without a floor only the prop counts, or a dark background makes it burn out.
+    """
     sc = bpy.context.scene
-    for _ in range(3):
+    alone = not STATE["floor"]
+    grey = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    for _ in range(4):
         def small(sc):
             sc.render.resolution_percentage = 15
+            sc.render.film_transparent = alone
             return lambda: None
-        px = _aside(bpy.app.tempdir + "meter.png", small)[..., :3]
-        mean = float((px @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean())
-        step = math.log2(max(target, 0.02) / max(mean, 0.004)) * 1.35
+        px = _aside(bpy.app.tempdir + "meter.png", small)
+        y = px[..., :3] @ grey
+        if alone and (px[..., 3] > 0.9).any():
+            y = y[px[..., 3] > 0.9]
+        step = math.log2(max(target, 0.02) / max(float(y.mean()), 0.004)) * 1.35
         sc.view_settings.exposure = max(-6, min(6, sc.view_settings.exposure + step))
         if abs(step) < 0.08:
             break
@@ -568,6 +619,96 @@ def shot(path, final=False, crop=None, samples=None):
 
 
 # checks -----------------------------------------------------------------------------------------------------------
+def _islands(me):
+    """Number of the connected piece for every vertex, points in the same place count as one. Works on millions of points."""
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    step = max(float((co.max(0) - co.min(0)).max()) * 2e-5, 1e-9)
+    _, same = np.unique(np.round((co - co.min(0)) / step).astype(np.int64) @ np.array([1, 1 << 20, 1 << 40]), return_inverse=True)
+    label = np.arange(same.max() + 1)
+    ends = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", ends)
+    a, b = same[ends[::2]], same[ends[1::2]]
+    while len(a):
+        low = np.minimum(label[a], label[b])
+        before = label.copy()
+        np.minimum.at(label, a, low)
+        np.minimum.at(label, b, low)
+        label = label[label]
+        if (label == before).all():
+            break
+    return label[same]
+
+
+def _strays(me, most=60):
+    """Loose pieces inside one mesh: sheets without thickness, and bits that touch nothing. (kind, faces, place, distance)"""
+    n = len(me.polygons)
+    if not n:
+        return []
+    label = _islands(me)
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    me.calc_loop_triangles()
+    tri = np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.loop_triangles.foreach_get("vertices", tri)
+    tri = tri.reshape(-1, 3)
+    owner = label[tri[:, 0]]
+    names, count = np.unique(owner, return_counts=True)
+    big = float((co.max(0) - co.min(0)).max())
+    main = names[np.argmax(count)]
+    out = []
+    small = [i for i in names[np.argsort(count)] if i != main or len(names) == 1][:most]
+    for i in small:
+        mine = tri[owner == i]
+        pts = co[np.unique(mine)]
+        cross = np.cross(co[mine[:, 1]] - co[mine[:, 0]], co[mine[:, 2]] - co[mine[:, 0]])
+        area = float(np.linalg.norm(cross, axis=1).sum() / 2)
+        inside = abs(float((co[mine[:, 0]] * cross).sum() / 6 - (pts.mean(0) * cross.sum(0)).sum() / 6))
+        middle = pts.mean(0)
+        far = np.linalg.svd(pts - middle, compute_uv=False)[-1] / max(len(pts), 1) ** 0.5 if len(pts) > 2 else 0.0
+        keys = np.sort(np.concatenate([mine[:, [0, 1]], mine[:, [1, 2]], mine[:, [2, 0]]]), axis=1)
+        _, twice = np.unique(keys[:, 0].astype(np.int64) * len(co) + keys[:, 1], return_counts=True)
+        if (twice == 1).any() and far < area ** 0.5 * 0.03 and area > (big * 0.004) ** 2 and inside < area ** 1.5 * 0.05:
+            out.append(("sheet", len(mine), tuple(middle), 0.0))
+            continue
+        if len(names) > 1:
+            rest = tri[owner != i]
+            tree = BVHTree.FromPolygons(co.tolist(), rest.tolist()) if len(rest) < 400000 else None
+            if tree:
+                own = BVHTree.FromPolygons(co.tolist(), mine.tolist())
+                gap = 0.0 if own.overlap(tree) else min(tree.find_nearest(Vector(p))[3] for p in pts[:: max(1, len(pts) // 200)])
+                if gap > big * 0.0015:
+                    out.append(("loose", len(mine), tuple(middle), gap))
+    return out
+
+
+def _black(me):
+    """Share of the surface whose shading points away from the surface itself. It shows as black splinters beside cuts."""
+    me.calc_loop_triangles()
+    n = len(me.loop_triangles)
+    if not n:
+        return 0.0, None
+    loops, points = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32)
+    me.loop_triangles.foreach_get("loops", loops)
+    me.loop_triangles.foreach_get("vertices", points)
+    light, co = np.empty(len(me.loops) * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", light)
+    me.vertices.foreach_get("co", co)
+    a, b, c = (co.reshape(-1, 3)[points.reshape(-1, 3)[:, k]] for k in range(3))
+    flat = np.cross(b - a, c - a)
+    area = np.linalg.norm(flat, axis=1)
+    flat = flat / np.maximum(area[:, None], 1e-20)
+    light = light.reshape(-1, 3)
+    empty = (light * light).sum(1) < 0.1                                    # Blender gives no direction where a corner is nearly straight
+    worst = np.min([np.where(empty[loops.reshape(-1, 3)[:, k]], 1.0, (light[loops.reshape(-1, 3)[:, k]] * flat).sum(1)) for k in range(3)], 0)
+    bad = worst < 0.1
+    where = (a + b + c)[bad][np.argmax(area[bad])] / 3 if bad.any() else None
+    return float(area[bad].sum() / max(area.sum(), 1e-20)), where
+
+
 def contacts(obs=None, touch=0.0004):
     """Parts of a prop hold on to each other and the whole stands on the floor. Names everything that does not."""
     obs = [o for o in (obs or STATE["props"]) if o.type == "MESH"]
@@ -615,9 +756,55 @@ def contacts(obs=None, touch=0.0004):
     if STATE["floor"] and abs(lowest) > 0.0008:
         bad += 1
         print(f"- the prop {'floats' if lowest > 0 else 'sinks'} by {abs(lowest) * 1000:.1f} mm, drop() puts it down")
+    total = 0
+    for o in obs:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+        me.transform(o.matrix_world)
+        total += len(me.loops) - 2 * len(me.polygons)
+        spot = lambda v: "(" + ", ".join(f"{c:.3f}" for c in v) + ")"
+        for kind, faces, at, gap in _strays(me):
+            alone = kind == "loose" and all(data[k][0].find_nearest(Vector(at), 0.02)[0] is None for k in names if k != o.name)
+            if kind == "sheet":
+                bad += 1
+                print(f"- {o.name}: a flat piece without thickness at {spot(at)}, {faces} triangles. Left over from a cut? Delete it")
+            elif alone:
+                bad += 1
+                print(f"- {o.name}: a piece of it hangs in the air at {spot(at)}, {gap * 1000:.1f} mm from the rest")
+        share, where = _black(me)
+        if share > 0.0015:
+            bad += 1
+            print(f"- {o.name}: {share:.1%} of it is shaded the wrong way, look for black splinters at {spot(where)}. A bevel ran into another edge beside a cut")
+        bpy.data.meshes.remove(me)
+        for m in o.data.materials:
+            if m and m.node_tree and not m.node_tree.nodes.get("wear mask") and _edge_paint(m):
+                bad += 1
+                print(f"- {o.name}: {m.name} draws a line along EVERY edge ({_edge_paint(m)}). Real wear sits in 3-6 places: wear(ob, zones)")
+    if total > 400000:
+        print(f"- {total:,} triangles. Fine for one picture, heavy to work with. For a game make a light copy with game_ready.py")
     if not bad:
         print("- ok, everything holds")
     return bad
+
+
+def _edge_paint(m):
+    """An edge detector that feeds colour or metal without a place that limits it."""
+    b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b:
+        return ""
+    todo, seen, found, limited = [k.from_node for name in ("Base Color", "Metallic") if name in b.inputs for k in b.inputs[name].links], set(), "", False
+    while todo:
+        n = todo.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        if n.type == "BEVEL" or (n.type == "AMBIENT_OCCLUSION" and n.inside):
+            found = "Bevel node" if n.type == "BEVEL" else "inner occlusion"
+        if n.type == "NEW_GEOMETRY" and n.outputs["Pointiness"].is_linked:
+            found = "Pointiness"
+        if n.type == "TEX_COORD" and n.object or n.type in ("VERTEX_COLOR", "ATTRIBUTE"):
+            limited = True                                                  # somebody chose places
+        todo += [k.from_node for s in n.inputs for k in s.links]
+    return "" if limited else found
 
 
 def _pixels(path):

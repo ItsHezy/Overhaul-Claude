@@ -121,7 +121,7 @@ AI generators and scans give a shape, not a game mesh. Typical: hundreds of thou
 1. Use it as a sketch: proportions, idea, silhouette. For simple shapes it is faster to build it clean by hand with bevels.
 2. If it stays: scale and rotate it, remove loose bits, close holes, make it symmetrical if it should be.
 3. New low mesh: remesh and simplify for rocks and organic things, by hand for everything with straight edges.
-4. Clean UVs, then bake normals, colour and occlusion from the original (`bake_textures.py`, `HIGH_POLY`).
+4. Clean UVs, then bake colour, normals and roughness from the original (`game_ready.py`, `game-ready.md`).
 5. Remove light from the colour, set real roughness and metalness.
 6. Check that it is allowed to be used, and that it does not copy a known character or product.
 

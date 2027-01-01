@@ -31,6 +31,8 @@ Keep a copy after step 4. Everything later is quick to redo, the base is not.
 - A bevel must be seen: at the usual distance at least 2 pixels wide, a panel line at least 3. One pixel = `2 * distance * tan(view angle / 2) / screen height`. At 8 studs and 70 degrees that is 0.01 studs. `report()` calculates it.
 - Wide bevels with 2-3 segments, fine ones with one. Weighted normals keep big faces flat, so a few triangles look like many (`meshes.md`, section 3).
 - **Bevel before small cuts.** The shortest edge in a mesh limits all bevels that are made together. After fine cuts, wide ones no longer work.
+- **Black splinters in the corners of cuts** come from bevels that run into each other, mostly where a cut goes into a round body or ends almost at the same height as another shape. Switching off Clamp Overlap makes them appear, switching it on makes all bevels vanish. `finish()` gives each edge the width it has room for and leaves only the tight places sharp. Better still: move the cut a little, so that its floor does not lie 0.1 mm beside another surface.
+- Leftovers of cuts: flat triangles without thickness, tiny loose bits. Look from below and behind, or let `contacts()` and `blender_check.py` find them.
 
 ## 4. Panel lines and details
 - A line separates two plates. It goes all the way round or ends at another line, a corner or a hatch. Lines that end somewhere are scratches.
@@ -83,7 +85,7 @@ By hand or in own scripts (Blender 4.5 to 5.3):
 
 - Wear on edges: in few places with a reason, never on all of them (`realistic-renders.md`, section 5).
 - **Mid-poly** (bevels in the mesh, no baked normals) fits Roblox, web and stylized games: sharp at every distance, no extra texture, small file.
-- **Baked** from a detailed model fits hero objects up close: hard edges are UV seams, cage or ray length 1-2% of the size, same triangles for bake and export.
+- **Baked** from a detailed model fits hero objects up close: `game-ready.md` has the whole way.
 
 ## 7. Relief from height maps
 Displacement moves the surface itself, everything else only changes the shading:

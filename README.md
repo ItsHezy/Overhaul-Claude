@@ -13,6 +13,7 @@ A skill for Claude that raises the quality of everything players see and hear in
 | [Working in Blender](references/blender-workflow.md) | How Claude builds with few calls: one build file, numbers first, one picture per round, when to stop, common errors |
 | [Blender models](references/blender-models.md) | Shapes, bevels, limits and export settings |
 | [Realistic pictures](references/realistic-renders.md) | Real objects as a photo: reference first, measured materials, wear in few places, real floors, light for dark metal, checks |
+| [From detailed to game model](references/game-ready.md) | One budget for the whole model, what stays shape and what becomes texture, UVs, baking, comparing both versions |
 | [Hard surface](references/hard-surface.md) | Machines, vehicles and tech: shapes, bevels, panel lines, greebles, displacement |
 | [Meshes](references/meshes.md) | Shading, bevels, modular kits, LOD, GPU instancing and what breaks it, collision, leaves, cleaning generated meshes |
 | [PBR materials](references/materials.md) | Real values for colour, roughness and metal, all maps, packing, car paint, brushed metal and hair (anisotropy), skin and wax (subsurface scattering), glass, large floors |
@@ -34,6 +35,10 @@ A skill for Claude that raises the quality of everything players see and hear in
 ![The same hand plane twice: white dotted edges, blotchy metal and a smeared floor on the left, clean dark steel, real grain and real boards on the right](assets/realistic-preview.jpg)
 
 *Same model. Left: the mistakes AI pictures usually have. Right: materials, wear, floor, light and camera from `render_kit.py`. Rendered in Blender.*
+
+![A detailed radio with 256,832 triangles above, the light version with 3,488 below: they look the same](assets/game-ready-preview.jpg)
+
+*The same radio before and after `game_ready.py`. The light one is made for a game, its detail sits in the textures. Below: the three places that differ most, found and enlarged by the script. Rendered in Blender.*
 
 ![An island with cliffs in steps, trees and blue waves](assets/nature-preview.jpg)
 
@@ -81,7 +86,7 @@ It also has scripts. The Python ones work for every engine, the Luau ones only i
 - [`sound_check.py`](scripts/sound_check.py) measures sounds and finds bare beeps, delay, clicks, wrong loudness, bad loops and bass that phones cannot play.
 - [`sound_audit.luau`](scripts/sound_audit.luau) measures the sounds of a Roblox place and finds dead IDs, late starts and missing variations.
 - [`pbr_maps.py`](scripts/pbr_maps.py) checks PBR sets. It can also make normal and occlusion maps from a height map and pack them for each engine.
-- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, bent light, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
+- [`blender_check.py`](scripts/blender_check.py) finds holes, flipped normals, flat leftovers without thickness, black splinters beside cuts, parts that waste triangles, loose vertices, unapplied scale, wasted texture space and uneven or stretched pixels in Blender.
 - [`texture_check.py`](scripts/texture_check.py) finds seams, noise, wrong normal maps, wasted size and dark rims in image files. It needs Python with numpy and Pillow, or it runs inside Blender.
 
 ![Film strips of a run and a punch, below them an impact, a slash and a rare pull](assets/motion-preview.jpg)
@@ -111,6 +116,7 @@ And builder scripts:
 - [`blender_kit.py`](scripts/blender_kit.py) is the base for models in Blender: soft bodies, faces, lofts, checks in numbers, one picture with four views, export.
 - [`hard_surface.py`](scripts/hard_surface.py) cuts, bevels and adds panel lines, vents, bolts and greebles in Blender.
 - [`render_kit.py`](scripts/render_kit.py) makes realistic pictures of objects in Blender: materials, wear, floor, light, camera, and a check that finds floating parts, burnt areas and tinted shadows.
+- [`game_ready.py`](scripts/game_ready.py) turns a model with millions of triangles into a light one for games, bakes the detail into textures and shows both side by side.
 - [`fracture.py`](scripts/fracture.py) breaks models into pieces that fit together, [`fracture.luau`](scripts/fracture.luau) lets them fly in Roblox and cleans up.
 - [`sky_tools.py`](scripts/sky_tools.py) makes HDRI skies, cuts them into the six Roblox pictures and turns the sun of a photo into a real light.
 - [`stylized_materials.py`](scripts/stylized_materials.py) makes starter materials in Blender for wood, stone, metal, plaster and cloth.

@@ -21,6 +21,7 @@ import random
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector, geometry
 
 KEEP_CUTTERS = False
@@ -258,21 +259,21 @@ def greebles(target, at, facing="-Y", size=(1.0, 0.6), depth=None, triangles=120
     return ob
 
 
-def _overlaps(ob):
+def _overlaps(ob, small=None):
     """Faces that overlap themselves. They show up as thin dark wedges beside cuts."""
     me = ob.data
     me.calc_loop_triangles()
-    small = max(ob.dimensions) ** 2 * 5e-5  # tiny ones hide inside vents and corners
+    small = small or max(ob.dimensions) ** 2 * 5e-5  # tiny ones hide inside vents and corners
     return {t.polygon_index for t in me.loop_triangles if t.area > small and t.normal.dot(me.polygons[t.polygon_index].normal) < 0}
 
 
-def _refill(ob):
+def _refill(ob, small=None):
     """Fills flat areas again whose helper edges were folded over by a bevel. The outline and the holes stay as they are."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.normal_update()
     bm.faces.ensure_lookup_table()
-    todo = _overlaps(ob)
+    todo = _overlaps(ob, small)
     area = max((f.calc_area() for f in bm.faces), default=0)
     done = set()
     for first in [bm.faces[i] for i in todo]:
@@ -339,7 +340,7 @@ def _tidy(ob, big):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=big * 1e-5)
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges)  # cuts leave pointless edges
     # A face with a hole needs helper edges. Long flat ones fold over as soon as a bevel moves their ends, so they become short ones
-    many = [f for f in bm.faces if len(f.verts) > 4]
+    many = [f for f in bm.faces if len(f.verts) > 4 and not all(c.is_convex for c in f.loops)]
     if many:
         bmesh.ops.triangulate(bm, faces=many)
         bm.normal_update()
@@ -349,6 +350,251 @@ def _tidy(ob, big):
         f.smooth = True
     bm.to_mesh(ob.data)
     bm.free()
+
+
+def _weld(ob, width, angle=30):
+    """Makes room for a bevel. Where a cut crosses the side of a round body it leaves points close to each other, and the shortest edge
+    limits the bevel of all others. Points that are no real corner slide into their neighbour."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    before = abs(bm.calc_volume())
+    limit = math.cos(math.radians(angle))
+    moved = 0
+    for _ in range(4):
+        bm.normal_update()
+        hard = {e for e in bm.edges if len(e.link_faces) != 2 or e.link_faces[0].normal.dot(e.link_faces[1].normal) < limit}
+
+        def corner(v):  # where hard edges end, meet or turn
+            own = [e for e in v.link_edges if e in hard]
+            if len(own) != 2:
+                return 2 if own else 0
+            a, b = ((e.other_vert(v).co - v.co).normalized() for e in own)
+            return 2 if a.dot(b) > -0.92 else 1
+        into, busy = {}, set()
+        for e in sorted(bm.edges, key=lambda e: e.calc_length()):
+            if e.calc_length() > width * 1.6:
+                break
+            a, b = e.verts
+            if a in busy or b in busy:
+                continue
+            ca, cb = corner(a), corner(b)
+            if max(ca, cb) == 0 or (ca == cb == 2 and e.calc_length() > width * 0.35) or (ca and cb and e not in hard):
+                continue
+            into[a if ca < cb else b] = b if ca < cb else a
+            busy |= {v for k in (a, b) for f in k.link_faces for v in f.verts}
+        if not into:
+            break
+        moved += len(into)
+        bmesh.ops.weld_verts(bm, targetmap=into)
+        bmesh.ops.dissolve_degenerate(bm, dist=width * 1e-3, edges=bm.edges)
+    if moved and abs(abs(bm.calc_volume()) - before) < before * 0.004 and sum(len(e.link_faces) != 2 for e in bm.edges) <= _open_edges(ob):
+        bent = [f for f in bm.faces if len(f.verts) > 3 and max(abs((v.co - f.verts[0].co).dot(f.normal)) for v in f.verts) > width * 0.02]
+        if bent:
+            bmesh.ops.triangulate(bm, faces=bent)
+        for f in bm.faces:
+            f.smooth = True
+        bm.to_mesh(ob.data)
+    bm.free()
+
+
+def _room(ob, width, angle=30, share=1.0):
+    """Gives every hard edge the bevel it has room for, as a weight from 0 to 1. Blender's own limit makes ALL bevels as narrow as the
+    tightest place, and without a limit they run into each other: the black splinters in the corners of small cuts."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    layer = bm.edges.layers.float.get("bevel_weight_edge") or bm.edges.layers.float.new("bevel_weight_edge")
+    bm.normal_update()
+    limit = math.cos(math.radians(angle))
+    hard = [e for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0].normal.dot(e.link_faces[1].normal) < limit]
+    own = {}
+    for e in hard:
+        for v in e.verts:
+            own.setdefault(v, []).append(e)
+    chain = {e: e for e in hard}
+
+    def root(e):
+        while chain[e] is not e:
+            chain[e] = chain[chain[e]]
+            e = chain[e]
+        return e
+    after = {e: [] for e in hard}                                           # edges that go on in the same direction
+    for v, es in own.items():
+        for i, a in enumerate(es):
+            for b in es[i + 1:]:
+                if (a.other_vert(v).co - v.co).normalized().dot((b.other_vert(v).co - v.co).normalized()) < -0.9:
+                    chain[root(a)] = root(b)
+                    after[a].append(b)
+                    after[b].append(a)
+    line = {}
+    for e in hard:
+        for v in e.verts:
+            line.setdefault(v, set()).add(root(e))
+    space = {}
+    for e in hard:
+        a, b = e.verts
+        along = (b.co - a.co)
+        long = along.length
+        along = along / max(long, 1e-12)
+        free = 9e9
+        if not after[e]:                                                    # ends in corners on both sides: they share its length
+            free = long * 0.42
+        elif len(after[e]) == 1:
+            free = long * 0.9
+        for f in e.link_faces:
+            for v in f.verts:
+                if v in (a, b):
+                    continue
+                d = v.co - a.co
+                t = d.dot(along)
+                if root(e) in line.get(v, ()) and not 0.02 * long < t < 0.98 * long:
+                    continue                                                # further along the same rounded line, not beside it
+                free = min(free, (d - along * max(0.0, min(long, t))).length * (0.42 if v in own else 0.85))
+        space[e] = free
+    for _ in range(12):                                                     # gets wider slowly along the edge, no steps
+        for e in hard:
+            for k in after[e]:
+                space[e] = min(space[e], space[k] + 0.35 * (e.calc_length() + k.calc_length()))
+    tight = 0
+    for e in bm.edges:
+        e[layer] = 0.0
+    for e in hard:
+        w = min(1.0, space[e] * share / width)
+        e[layer] = w if w > 0.25 else 0.0                                   # no room at all: better a sharp edge than a crumpled one
+        tight += w < 0.35
+    bm.to_mesh(ob.data)
+    bm.free()
+    return tight, len(hard)
+
+
+def _bevel(ob, width, segments, angle, **more):
+    """Bevel with its own width for every edge. Where something still folds over, only the edges right there get narrower or stay sharp."""
+    tight, count = _room(ob, width, angle)
+    start = ob.data.copy()
+    speck = 0.05 * width * width
+
+    def attempt(far):
+        """far: when shrinking beside the fold does not help, shrink around the whole broken face."""
+        whole = start.copy()
+        weight = whole.attributes["bevel_weight_edge"].data
+        careful, sharp = False, 0
+        for turn in range(9):
+            careful = careful or turn >= 7                                  # last way out: Blender's own limit, narrow everywhere
+            old, ob.data = ob.data, whole.copy()
+            bpy.data.meshes.remove(old)
+            b = ob.modifiers.new("Bevel", "BEVEL")
+            b.width, b.segments, b.angle_limit = width, segments, math.radians(angle)
+            b.limit_method, b.use_clamp_overlap = ("ANGLE", True) if careful else ("WEIGHT", False)
+            for k, v in more.items():
+                setattr(b, k, v)
+            _apply(ob, b)
+            _smooth_out(ob, speck)
+            ob.data.set_sharp_from_angle(angle=math.radians(50))            # what stayed without a bevel is shaded as a clean hard edge
+            broken = set() if careful else _overlaps(ob, speck) | _black(ob, speck)
+            if not broken:
+                break
+            near = 0
+            for spots in ([ob.data.polygons[i].center for i in broken], [ob.data.vertices[k].co for i in broken for k in ob.data.polygons[i].vertices] if far else []):
+                if near:
+                    break
+                for e in whole.edges:
+                    if not weight[e.index].value:
+                        continue
+                    p, q = (whole.vertices[k].co for k in e.vertices)
+                    for c in spots:
+                        foot, t = geometry.intersect_point_line(c, p, q)
+                        if ((p if t < 0 else q if t > 1 else foot) - c).length < width * 1.3:
+                            weight[e.index].value = weight[e.index].value * 0.5 if turn < 2 else 0.0
+                            near += 1
+                            break
+            if not near:
+                if not _overlaps(ob):
+                    break
+                careful = True
+            sharp = near if turn >= 2 else sharp
+        bpy.data.meshes.remove(whole)
+        worst, area, _ = _turned(ob)
+        return {"careful": careful, "sharp": sharp, "score": float(area[worst < 0.1].sum() / max(area.sum(), 1e-20)) * 1500 + _still_sharp(ob)}
+    done = attempt(False)
+    if done["careful"]:
+        first = ob.data.copy()
+        other = attempt(True)
+        if other["score"] < done["score"]:
+            done = other
+        else:
+            old, ob.data = ob.data, first.copy()
+            bpy.data.meshes.remove(old)
+        bpy.data.meshes.remove(first)
+    bpy.data.meshes.remove(start)
+    weight = ob.data.attributes.get("bevel_weight_edge")
+    if weight:
+        ob.data.attributes.remove(weight)
+    if done["careful"]:
+        print(f"- {ob.name}: edges are too close together for {width:.4f}, all bevels got narrower. Move the cuts apart or bevel in two steps")
+    elif done["sharp"] or tight > 0.25 * count:
+        print(f"- {ob.name}: {max(done['sharp'], tight)} of {count} edges have no room for {width:.4f}, they stay narrower or sharp. A cut that ends almost where another shape begins? Move it a little")
+
+
+def _still_sharp(ob):
+    """Length of all edges above 60 degrees, measured in lengths of the object."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    out = sum(e.calc_length() for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0].normal.dot(e.link_faces[1].normal) < 0.5)
+    bm.free()
+    return out / max(max(ob.dimensions), 1e-9)
+
+
+def _smooth_out(ob, small=None):
+    """_refill with a way back: never trade a dark wedge for a hole."""
+    before, whole = _open_edges(ob), ob.data.copy()
+    _refill(ob, small)
+    if _open_edges(ob) > before:
+        ob.data, whole = whole, ob.data
+    bpy.data.meshes.remove(whole)
+
+
+def _turned(ob):
+    """Every triangle: how far its shading points away from the surface itself (1 = not at all, below 0.17 = black), its area, its face."""
+    me = ob.data
+    me.calc_loop_triangles()
+    n = len(me.loop_triangles)
+    loops, points, face = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32), np.empty(n, np.int32)
+    me.loop_triangles.foreach_get("loops", loops)
+    me.loop_triangles.foreach_get("vertices", points)
+    me.loop_triangles.foreach_get("polygon_index", face)
+    light, co = np.empty(len(me.loops) * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", light)
+    me.vertices.foreach_get("co", co)
+    a, b, c = (co.reshape(-1, 3)[points.reshape(-1, 3)[:, k]] for k in range(3))
+    flat = np.cross(b - a, c - a)
+    area = np.linalg.norm(flat, axis=1)
+    flat = flat / np.maximum(area[:, None], 1e-20)
+    light = light.reshape(-1, 3)
+    empty = (light * light).sum(1) < 0.1                                    # Blender gives no direction where a corner is nearly straight
+    worst = np.min([np.where(empty[loops.reshape(-1, 3)[:, k]], 1.0, (light[loops.reshape(-1, 3)[:, k]] * flat).sum(1)) for k in range(3)], 0) if n else np.zeros(0)
+    return worst, area / 2, face
+
+
+def _straighten(ob):
+    """Corners whose shading leans more than 60 degrees away from their own face get the direction of the face. Small mistakes there darken a whole side."""
+    me = ob.data
+    light = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", light)
+    light = light.reshape(-1, 3)
+    flat = np.empty(len(me.polygons) * 3, np.float32)
+    me.polygons.foreach_get("normal", flat)
+    count = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("loop_total", count)
+    flat = np.repeat(flat.reshape(-1, 3), count, 0)
+    bad = (light * flat).sum(1) < 0.5
+    if bad.any():
+        light[bad] = flat[bad]
+        me.normals_split_custom_set(light.tolist())
+
+
+def _black(ob, small):
+    worst, area, face = _turned(ob)
+    return set(face[(worst < 0.05) & (area > small)].tolist())
 
 
 def soften(ob, width=None, segments=3, angle=30):
@@ -371,21 +617,22 @@ def finish(ob, width=None, segments=1, angle=30, apply=True):
     low, high = _size(ob)
     width = width or max(high - low) * 0.005
     _tidy(ob, max(high - low))
-    b = ob.modifiers.new("Bevel", "BEVEL")
-    b.width, b.segments, b.limit_method, b.angle_limit = width, segments, "ANGLE", math.radians(angle)
-    b.miter_outer, b.harden_normals, b.use_clamp_overlap = "MITER_ARC", False, True
-    b.face_strength_mode = "FSTR_ALL"  # tells the next modifier which faces are the real ones
-    w = ob.modifiers.new("Normals", "WEIGHTED_NORMAL")
-    w.mode, w.weight, w.keep_sharp, w.use_face_influence = "FACE_AREA", 100, False, True
+    _weld(ob, width, angle)
     if apply:
-        _apply(ob, b)
-        before = _open_edges(ob)
-        whole = ob.data.copy()
-        _refill(ob)
-        if _open_edges(ob) > before:  # never trade a dark wedge for a hole
-            ob.data, whole = whole, ob.data
-        bpy.data.meshes.remove(whole)
+        _bevel(ob, width, segments, angle, miter_outer="MITER_ARC", harden_normals=False, face_strength_mode="FSTR_ALL")   # marks which faces are the real ones
+    else:
+        b = ob.modifiers.new("Bevel", "BEVEL")
+        b.width, b.segments, b.limit_method, b.angle_limit = width, segments, "ANGLE", math.radians(angle)
+        b.miter_outer, b.harden_normals, b.use_clamp_overlap, b.face_strength_mode = "MITER_ARC", False, True, "FSTR_ALL"
+    w = ob.modifiers.new("Normals", "WEIGHTED_NORMAL")
+    w.mode, w.weight, w.keep_sharp, w.use_face_influence = "FACE_AREA", 100, True, True
+    if apply:
         _apply(ob, w)
+        _straighten(ob)
+        worst, area, _ = _turned(ob)
+        black = area[worst < 0.1].sum() / max(area.sum(), 1e-20)
+        if black > 0.002:
+            print(f"- {ob.name}: {black:.1%} of the surface is shaded the wrong way, look for black splinters beside cuts. A cut there is too close to another edge")
         if _overlaps(ob):
             print(f"- {ob.name}: {len(_overlaps(ob))} faces overlap themselves beside a cut, they show as dark wedges. Smaller width, or more distance between cut and edge")
     return ob

@@ -62,6 +62,10 @@ Without help from outside, models hardly find their own mistakes and sometimes m
 | Second face at the back, left and right mixed up (S) | Say which axis is the front, picture of the back too | Four views |
 | Scale not applied, wrong axis or unit in the game | Apply, export, import next to a character | Size in the engine against the plan |
 | Measured from a photo with perspective (S) | Straight front and side view with a known length | |
+| **Millions of triangles for one object** (S) | Ask first: picture or game? Subdivision only where the outline needs it | Sum after modifiers, wireframe |
+| The limit of the engine per mesh taken as the goal for each part | One budget for the whole model (`game-ready.md`) | `BUDGET` in `blender_check.py` |
+| Flat triangles without thickness left over from cuts (S) | Delete them, look from below and behind too | `contacts()`, `blender_check.py` |
+| **Black splinters in the corners of cuts** (S) | Bevels ran into each other: `finish()`, or move the cut | `contacts()`, `blender_check.py` |
 
 ### Materials and textures
 | What goes wrong | Instead | Check |
@@ -69,6 +73,9 @@ Without help from outside, models hardly find their own mistakes and sometimes m
 | Metal at 0.5, pure black, pure white | 0 or 1. Dark things at least 30 of 255, dark metal lives from its reflection | `pbr_maps.py check` |
 | The same roughness everywhere | At least 0.15 apart between neighbours | View of roughness only |
 | **Wear on every edge** (S) | 3-6 places that were really used, the rest whole | Can you say for each place what happened? |
+| Light line painted along all edges, on top of real bevels (S) | The bevel catches the light by itself | `contacts()` names the material |
+| Light patches with hard borders on wood (S) | Varnish gets thinner softly, along the grain | Crop at full size |
+| Baked detail turns into dashed lines (S) | Bake four times bigger and shrink, straight UVs | `compare()` in `game_ready.py` |
 | Noise as a material: blotchy steel, smeared floor (S) | Structure of the real thing: boards, joints, grain, scratches | Crop at full size |
 | Data maps as colour, normal map upside down | Linear, right direction for the engine | Light from the side |
 | Sharp next to blurry, scaled pixels | One number of pixels per stud or metre | `blender_check.py`, `texture_check.py` |
@@ -82,6 +89,7 @@ Without help from outside, models hardly find their own mistakes and sometimes m
 | Light from behind the camera | From the side or half behind the object | |
 | Sun, sky picture and reflections show different times | One direction for all three (`air.md`, section 8) | Chrome ball |
 | Tone mapping by default or changed late | Choose first, then colours | |
+| Object in front of a wall with three blurred shadows (S) | A background only the camera sees: `backdrop()` | |
 | Fog that swallows the landmark | The most important shape stays readable at full distance | |
 
 ### Maps and nature
@@ -120,7 +128,7 @@ Without help from outside, models hardly find their own mistakes and sometimes m
 | Sizes in the wrong unit: studs, metres, centimetres | Write the unit behind every number (`engines.md`, section 2) |
 | Global light changed for one object | See habit 7. Old values written down before |
 | Blog articles written by machines believed (S) | Official documentation, then test |
-| Stops at the first version that runs | Three passes: rough shape, readable, polish |
+| Stops at the first version that runs | Three passes: rough shape, readable, polish. With all the time in the world: until a whole round finds nothing (S) |
 
 ## 4. Names that no longer exist
 Models learned mostly from older versions. Ask for the version first (`bpy.app.version`, `Engine.get_version_info()`, `THREE.REVISION`, `ProjectVersion.txt`), then write code for it. Checked in December 2026:

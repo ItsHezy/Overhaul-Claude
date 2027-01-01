@@ -7,14 +7,106 @@ import math
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ENGINE = "roblox"  # roblox: 1 Blender unit = 1 stud. unreal, unity, godot, web: 1 Blender unit = 1 metre
 PIXELS_PER_STUD = None  # pixel style only: texture pixels per Blender unit, e.g. 8
 TRIANGLE_LIMIT = 20000 if ENGINE == "roblox" else 100000  # Roblox: hard limit per mesh. Others: worth a second thought
+BUDGET = None  # triangles for everything that is checked together, e.g. 12000 for one weapon. The limit above is per mesh and no goal
 MERGE_DISTANCE = 0.0001
 UNIT = "stud" if ENGINE == "roblox" else "metre"
+
+
+def _islands(me):
+    """Number of the connected piece for every vertex, points in the same place count as one. Works on millions of points."""
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    step = max(float((co.max(0) - co.min(0)).max()) * 2e-5, 1e-9)
+    _, same = np.unique(np.round((co - co.min(0)) / step).astype(np.int64) @ np.array([1, 1 << 20, 1 << 40]), return_inverse=True)
+    label = np.arange(same.max() + 1)
+    ends = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", ends)
+    a, b = same[ends[::2]], same[ends[1::2]]
+    while len(a):
+        low = np.minimum(label[a], label[b])
+        before = label.copy()
+        np.minimum.at(label, a, low)
+        np.minimum.at(label, b, low)
+        label = label[label]
+        if (label == before).all():
+            break
+    return label[same]
+
+
+def _strays(me, most=60):
+    """Loose pieces inside one mesh: sheets without thickness, and bits that touch nothing. (kind, faces, place, distance)"""
+    n = len(me.polygons)
+    if not n:
+        return []
+    label = _islands(me)
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    me.calc_loop_triangles()
+    tri = np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.loop_triangles.foreach_get("vertices", tri)
+    tri = tri.reshape(-1, 3)
+    owner = label[tri[:, 0]]
+    names, count = np.unique(owner, return_counts=True)
+    big = float((co.max(0) - co.min(0)).max())
+    main = names[np.argmax(count)]
+    out = []
+    small = [i for i in names[np.argsort(count)] if i != main or len(names) == 1][:most]
+    for i in small:
+        mine = tri[owner == i]
+        pts = co[np.unique(mine)]
+        cross = np.cross(co[mine[:, 1]] - co[mine[:, 0]], co[mine[:, 2]] - co[mine[:, 0]])
+        area = float(np.linalg.norm(cross, axis=1).sum() / 2)
+        inside = abs(float((co[mine[:, 0]] * cross).sum() / 6 - (pts.mean(0) * cross.sum(0)).sum() / 6))
+        middle = pts.mean(0)
+        far = np.linalg.svd(pts - middle, compute_uv=False)[-1] / max(len(pts), 1) ** 0.5 if len(pts) > 2 else 0.0
+        keys = np.sort(np.concatenate([mine[:, [0, 1]], mine[:, [1, 2]], mine[:, [2, 0]]]), axis=1)
+        _, twice = np.unique(keys[:, 0].astype(np.int64) * len(co) + keys[:, 1], return_counts=True)
+        if (twice == 1).any() and far < area ** 0.5 * 0.03 and area > (big * 0.004) ** 2 and inside < area ** 1.5 * 0.05:
+            out.append(("sheet", len(mine), tuple(middle), 0.0))
+            continue
+        if len(names) > 1:
+            rest = tri[owner != i]
+            tree = BVHTree.FromPolygons(co.tolist(), rest.tolist()) if len(rest) < 400000 else None
+            if tree:
+                own = BVHTree.FromPolygons(co.tolist(), mine.tolist())
+                gap = 0.0 if own.overlap(tree) else min(tree.find_nearest(Vector(p))[3] for p in pts[:: max(1, len(pts) // 200)])
+                if gap > big * 0.0015:
+                    out.append(("loose", len(mine), tuple(middle), gap))
+    return out
+
+
+def _black(me):
+    """Share of the surface whose shading points away from the surface itself. It shows as black splinters beside cuts."""
+    me.calc_loop_triangles()
+    n = len(me.loop_triangles)
+    if not n:
+        return 0.0, None
+    loops, points = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32)
+    me.loop_triangles.foreach_get("loops", loops)
+    me.loop_triangles.foreach_get("vertices", points)
+    light, co = np.empty(len(me.loops) * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", light)
+    me.vertices.foreach_get("co", co)
+    a, b, c = (co.reshape(-1, 3)[points.reshape(-1, 3)[:, k]] for k in range(3))
+    flat = np.cross(b - a, c - a)
+    area = np.linalg.norm(flat, axis=1)
+    flat = flat / np.maximum(area[:, None], 1e-20)
+    light = light.reshape(-1, 3)
+    empty = (light * light).sum(1) < 0.1                                    # Blender gives no direction where a corner is nearly straight
+    worst = np.min([np.where(empty[loops.reshape(-1, 3)[:, k]], 1.0, (light[loops.reshape(-1, 3)[:, k]] * flat).sum(1)) for k in range(3)], 0)
+    bad = worst < 0.1
+    where = (a + b + c)[bad][np.argmax(area[bad])] / 3 if bad.any() else None
+    return float(area[bad].sum() / max(area.sum(), 1e-20)), where
 
 
 def linked_image(obj):
@@ -225,10 +317,26 @@ def check_shading(mesh, notes):
             needles += 1
         tiny += longest < 0.012 * size
     count = len(mesh.loop_triangles)
+    share, where = _black(mesh)
+    if share > 0.0015:
+        notes.append(f"{100 * share:.1f}% of the surface is shaded the wrong way, black splinters or smears, worst at {place(where)}: a bevel ran into another edge beside a cut (hard_surface.py finish() avoids it), or flipped normals")
     if needles > max(4, 0.15 * count):
         notes.append(f"{needles} long needle triangles, they flicker in the light and cost more than round ones")
     if tiny > 0.5 * count and count > 2000:
         notes.append(f"{100 * tiny / count:.0f}% of the triangles are smaller than 1% of the model, put that detail into a normal map")
+
+
+def place(v):
+    return "(" + ", ".join(f"{c:.3g}" for c in v) + ")"
+
+
+def check_strays(mesh, notes):
+    found = _strays(mesh)
+    sheets, loose = [f for f in found if f[0] == "sheet"], [f for f in found if f[0] == "loose"]
+    if sheets:
+        notes.append(f"{len(sheets)} flat pieces without thickness, at {', '.join(place(f[2]) for f in sheets[-3:])}: left over from a cut? Delete them, or give them a thickness. Fine for leaves and hair cards")
+    if loose:
+        notes.append(f"{len(loose)} pieces of this mesh hang in the air, at {', '.join(place(f[2]) for f in loose[-3:])}, up to {max(f[3] for f in loose):.3g} away from the rest")
 
 
 def check(obj, depsgraph):
@@ -240,6 +348,7 @@ def check(obj, depsgraph):
     try:
         if mesh.polygons:
             check_shading(mesh, notes)
+            check_strays(mesh, notes)
         bm.from_mesh(mesh)
         bm.transform(obj.matrix_world)
         if obj.matrix_world.determinant() < 0:
@@ -272,7 +381,12 @@ def main():
             fine.append(f"{name} ({info['triangles']})")
         for note in notes:  # the same finding on ten parts is printed once
             shared.setdefault("".join(c for c in note if not c.isdigit()), []).append((name, note))
-    print(f"checked {len(report)} meshes, {sum(i['triangles'] for i in report.values())} triangles")
+    total = sum(i["triangles"] for i in report.values())
+    print(f"checked {len(report)} meshes, {total} triangles together, after all modifiers")
+    greedy = sorted(report, key=lambda n: -report[n]["triangles"])[:3]
+    if total > (BUDGET or 60000):
+        print(f"- together {total:,} triangles" + (f", the budget is {BUDGET:,}" if BUDGET else ": fine for a picture, not for a game") + ". Most in "
+              + ", ".join(f"{n} ({100 * report[n]['triangles'] / total:.0f}%)" for n in greedy) + ". Smooth shapes need few triangles, game_ready.py makes a light model with the same look")
     if fine:
         print("ok: " + ", ".join(fine[:12]) + (f" and {len(fine) - 12} more" if len(fine) > 12 else ""))
     for found in shared.values():
